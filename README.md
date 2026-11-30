@@ -2,11 +2,17 @@
 
 # AnkerMake PhotoHub
 
+**简体中文** · [English](README.en.md)
+
+[![源码与离线测试](https://github.com/ZZXYWQ/AnkerMake-PhotoHub/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/ZZXYWQ/AnkerMake-PhotoHub/actions/workflows/test.yml)
+
 **从图片创作、分层工艺到打印准备，在 AnkerMake 的同一张画布里完成。**
 
 PhotoHub 为 AnkerMake 补充图片编辑、PSD 分层导入、轮廓处理、逐层 CMYK 墨路测试、超长卷材打印和本地 AI 浮雕生成。编辑后继续使用原来的账号、工艺设置与打印流程。
 
 **0.8.7.4 FlatPreviewFix 公开测试版** · AnkerMake Studio **5.1.3** · 编辑器 **1.25.04** · Windows **10/11 x64**
+
+**界面语言：当前插件界面仅提供中文；英文界面计划后续推出，尚无确定时间。GitHub 英文介绍不代表软件已有英文界面。**
 
 [下载安装包](https://github.com/ZZXYWQ/AnkerMake-PhotoHub/releases/tag/v0.8.7.4-flatpreviewfix-public-beta) · [新手安装与升级教程](docs/新手安装与升级教程.md) · [完整功能与验证范围](docs/FEATURES.md)
 
@@ -46,7 +52,7 @@ PhotoHub 为 AnkerMake 补充图片编辑、PSD 分层导入、轮廓处理、�
 
 **当前版本的超长打印必须：横向长图导入 → 在 AnkerMake 软件里面旋转 90° → 核对 W/L 与方向 → 选择“超限图片优化算法”。**
 
-旋转必须在软件内完成，不能先在外部转成竖图再直接导入。竖向直接导入的超长路径仍不可靠。用户已反馈清明上河图按上述流程可正常打印；这不代表所有方向、图片或工艺均已验收。详细步骤见下方操作要求。
+旋转必须在软件内完成，不能先在外部转成竖图再直接导入。竖向直接导入的超长路径仍不可靠。用户已实测完成《清明上河图》约 **8 米长 × 300 mm 宽的平面打印**（横向导入、软件内旋转、超限图片优化算法）；这不代表所有方向、图片或工艺均已验收。详细步骤见下方操作要求。
 
 ## 本地 AI：生成浮雕深度或笔触纹路
 
@@ -117,10 +123,16 @@ PhotoHub 为 AnkerMake 补充图片编辑、PSD 分层导入、轮廓处理、�
 
 **必须横向导入，再在软件里面转。外部先转成竖图再导入不属于当前已确认可用的流程。**
 
-2026-11-28 的用户反馈确认该流程可以正常打印清明上河图；本轮维护未额外执行实物打印，任意方向和完整机器端数据处理仍未完成独立验收。
+2026-11-30 补充：用户确认已完成《清明上河图》约 **8 米长 × 300 mm 宽的平面打印**。该结果不代表浮雕、任意方向或所有工艺均通过；本次仓库维护未新增实际打印。
 
 ## 卸载与项目说明
 
 先退出 AnkerMake，在 Windows 设置 → 应用 → 已安装的应用中选择 **“ZZXlab · AnkerMake PhotoHub”** 卸载，或使用开始菜单 **“ZZXlab → 卸载 PhotoHub”**。卸载恢复原版文件，保留用户设计及生成结果。
 
 PhotoHub 是第三方社区插件，继续使用原软件账号和打印流程。原软件部分目录、进程和域名仍保留历史名称 eufyMake，源码保留这些兼容标识。安装包不包含原版软件、账号信息或测试用 PSD。
+
+## 来源与使用声明
+
+[超限算法来源、官方合并/参考及衍生产品署名](docs/OVERSIZED-ALGORITHM-NOTICE.md) · [第三方项目与模型](docs/ATTRIBUTION.md) · [许可与合规核对](docs/COMPLIANCE.md) · [安全问题](SECURITY.md)。已发布的 MIT 权利不追溯撤销；作品及打印成品不在插件非商业化政策目标范围。
+
+[2026-11-30 仓库检查与修正范围](docs/REPOSITORY-REVIEW-2026-11-30.md)。自动检查不向真实打印机发送任务。

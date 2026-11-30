@@ -4,19 +4,25 @@
 
 ```sh
 npm ci
+npx playwright install --with-deps chromium
+python scripts/check-public-docs.py
 npm test
 python -m unittest discover -s tests -p test_cdp_loader.py
 cc -O2 native/test_layer_policy.c -o layer-policy-test
 ./layer-policy-test
 ```
 
-菜单浏览器测试：`npx playwright install chromium`，然后 `npm run test:browser`。Windows 中也可运行编译后的 `.exe`。
+完整 Python 离线回归先安装 `Pillow==13.0.0` 和 `numpy==2.5.5`，再运行 `python scripts/test-offline.py`。该入口只选择合成协议、原图导入、连续面/纹路和 AI 拼接回归，不加载真实宿主或打印机，不把模型替身测试当作真实模型推理验证。需要私有原版夹具、打包 EXE 或真实模型的集成检查不进入默认自动测试。
+
+CI 在 Ubuntu 24.04 和 Windows Server 2022 上执行源码及浏览器检查；便携 C 策略检查在 Linux 编译。Windows CI 不是 Windows 10/11 所有构建或真实宿主的验收证据。
+
+npm test 中也有使用 Chromium 的面板测试，因此必须先安装测试浏览器。Linux CI 使用上面的 --with-deps 命令；Windows 可运行 npx playwright install chromium，然后 npm test 和 npm run test:browser。这是开发者测试依赖，安装 EXE 的用户无需安装。Windows 中也可运行编译后的 `.exe`。
 
 协议测试使用临时合成回环服务，墨路/轮廓单元测试使用合成像素。打包测试使用隔离目录及不存在的宿主路径，不连接用户设备。
 
-## 当前 0.8.7 LocalModesFix 验证
+## 当前 0.8.7.4 FlatPreviewFix 验证
 
-当前适配 Studio 5.1.3 / 编辑器 1.25.04。验证范围见 [0.8.7 记录](verification-0.8.7-localmodesfix.json) 与 [逐项功能状态](FEATURES.md)。四种传统本机方式已在已安装桥接器实际生成；两种 AI 已做完整长图 CPU 输出检查。像素/轮廓/CMYK/预览及打印路由有回归夹具，本轮未实际打印。系统为 Windows 10/11 x64 目标范围，本机 Windows 11 实测不等同所有构建均通过。
+当前适配 Studio 5.1.3 / 编辑器 1.25.04。当前平面预览记录见 [0.8.7.4 验证](verification-0.8.7.4.md)；继承功能范围见 [0.8.7 记录](verification-0.8.7-localmodesfix.json) 与 [逐项功能状态](FEATURES.md)。四种传统本机方式已在已安装桥接器实际生成；两种 AI 已做完整长图 CPU 输出检查。像素/轮廓/CMYK/预览及打印路由有回归夹具，本轮未实际打印。系统为 Windows 10/11 x64 目标范围，本机 Windows 11 实测不等同所有构建均通过。
 
 ## 历史 0.7.0 / StartupFix2 验证记录
 

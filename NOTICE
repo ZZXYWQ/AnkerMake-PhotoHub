@@ -1,0 +1,16 @@
+AnkerMake PhotoHub / ZZXlab
+Original project: https://github.com/ZZXYWQ/AnkerMake-PhotoHub
+Maintainer identity: ZZXYWQ / ZZXlab
+
+The oversized-image import and long-roll printing compatibility work is
+documented in this repository. Cite the version or commit actually used.
+Preserve existing copyright and license notices when redistributing code.
+See docs/OVERSIZED-ALGORITHM-NOTICE.md for the scope of attribution requests,
+legacy MIT permissions, official integration, and the output exemption.
+
+Third-party components retain their own copyrights and licenses. See
+THIRD-PARTY-NOTICES.txt, licenses/, and docs/ATTRIBUTION.md. This notice does
+not claim ownership of host code, third-party models, abstract algorithms,
+independently created implementations, or users' artworks and print outputs.
+
+This is an unofficial community project, not a vendor endorsement.

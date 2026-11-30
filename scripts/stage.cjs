@@ -9,6 +9,9 @@ fs.copyFileSync(process.env.PH_BRIDGE_EXE?path.resolve(process.env.PH_BRIDGE_EXE
 fs.mkdirSync(path.join(stage,'native'),{recursive:true});
 for(const [source,dest]of [['native/bin/PhotoHubInk.dll','native/PhotoHubInk.dll'],['native/vendor/minhook-1.3.4/LICENSE.txt','native/MinHook-LICENSE.txt'],['native/PROVENANCE.txt','native/PROVENANCE.txt'],['native/使用说明.txt','使用说明.txt'],['THIRD-PARTY-NOTICES.txt','THIRD-PARTY-NOTICES.txt'],['LICENSE','LICENSE']])fs.copyFileSync(source==='native/bin/PhotoHubInk.dll'&&process.env.PH_NATIVE_DLL?path.resolve(process.env.PH_NATIVE_DLL):path.join(root,source),path.join(stage,dest));
 fs.cpSync(path.join(root,'licenses'),path.join(stage,'licenses'),{recursive:true});
+fs.copyFileSync(path.join(root,'NOTICE'),path.join(stage,'NOTICE'));
+fs.mkdirSync(path.join(stage,'docs'),{recursive:true});
+for(const name of ['ATTRIBUTION.md','OVERSIZED-ALGORITHM-NOTICE.md','COMPLIANCE.md'])fs.copyFileSync(path.join(root,'docs',name),path.join(stage,'docs',name));
 const crypto=require('node:crypto'),modelRoot=process.env.PH_DEPTH_MODEL_ROOT;
 if(!modelRoot)throw Error('Set PH_DEPTH_MODEL_ROOT to the verified exported model directory; AI is bundled, never downloaded at runtime');
 const model=path.join(modelRoot,'depth-anything-v2-small.onnx');

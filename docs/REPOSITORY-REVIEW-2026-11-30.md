@@ -31,3 +31,8 @@
 真实宿主精确适配、实际模型推理、Windows 安装卸载及机器端打印不是本次 CI 的一部分。冷启动后的平面预览复测记录仍保留其实际状态，不凭仓库检查改成通过。未公开的本地开发版没有夹带进这次提交。
 
 所有公开版本仍为测试版，可能有较多 Bug，不保证及时更新和修复。许可与合规说明不是全球认证。
+
+
+## 远端检查结果
+
+提交 27dcc36 的 [GitHub Actions](https://github.com/ZZXYWQ/AnkerMake-PhotoHub/actions/runs/46402372187) 已在 Windows Server 2022 和 Ubuntu 24.04 上全部成功，包含源码、浏览器菜单、28 项 Python 离线检查、文档检查；Linux 便携 C 策略检查也通过。

@@ -12,7 +12,7 @@ errors = []
 for key, source in [('featureVersion', 'version'), ('hostVersion', 'supportedHostVersion'), ('editorVersion', 'hostEditorVersion')]:
     if release[key] != manifest[source]:
         errors.append(f'{key} differs from manifest')
-for filename in ['README.md', 'README.en.md', 'SECURITY.md', '.github/ISSUE_TEMPLATE/bug_report.yml']:
+for filename in ['README.md', 'README.en.md', 'SECURITY.md', '.github/ISSUE_TEMPLATE/bug_report.yml', 'native/使用说明.txt']:
     content = (ROOT / filename).read_text(encoding='utf-8')
     for key in ['installerVersion', 'hostVersion', 'editorVersion']:
         if release[key] not in content:

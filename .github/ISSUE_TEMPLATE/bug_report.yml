@@ -3,7 +3,7 @@ description: 报告 PhotoHub 公开测试版的问题（不要上传账号或私
 body:
   - type: markdown
     attributes:
-      value: 当前推荐 PhotoHub 0.8.7.4 FlatPreviewFix（功能版本 0.8.7），适配 AnkerMake Studio 5.1.3、编辑器 1.25.04 和 Windows 10/11 x64。其他宿主/编辑器版本不在本次测试范围；旧版本问题请注明实际版本。所有公开版本均为测试版，不保证及时更新或修复。当前界面仅中文，英文界面计划后续推出，暂无时间表。不要上传令牌、账号资料、私有 PSD 或抓包。
+      value: 当前推荐 PhotoHub 0.8.8.12 SmoothFade（功能版本 0.8.8），适配 AnkerMake Studio 5.1.3、编辑器 1.25.04 和 Windows 10/11 x64。其他宿主/编辑器版本不在本次测试范围；旧版本问题请注明实际版本。所有公开版本均为测试版，不保证及时更新或修复。当前界面仅中文，英文界面计划后续推出，暂无时间表。不要上传令牌、账号资料、私有 PSD 或抓包。
   - type: input
     id: versions
     attributes:

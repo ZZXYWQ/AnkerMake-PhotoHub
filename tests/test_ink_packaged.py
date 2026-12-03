@@ -24,6 +24,18 @@ with socket.socket() as sock:
 config = fixture / 'config.json'
 config.write_text(json.dumps({'token': token, 'port': port, 'hostExecutable': str(fixture/'absent-host.exe')}))
 env = dict(os.environ, LOCALAPPDATA=str(fixture/'data'))
+clean_runtime = os.environ.get('PH_CLEAN_RUNTIME_TEST') == '1'
+if clean_runtime:
+    # The test driver uses Python; the installed bridge must not need it.
+    system = Path(os.environ['SystemRoot'])
+    env['PATH'] = os.pathsep.join(str(system/p) for p in
+                                ('System32', '', 'System32/WindowsPowerShell/v1.0'))
+    for key in ('PYTHONHOME', 'PYTHONPATH', 'VIRTUAL_ENV', 'CONDA_PREFIX',
+                'NODE_PATH', 'NODE_OPTIONS'):
+        env.pop(key, None)
+    env['PYTHONNOUSERSITE'] = '1'
+    (fixture/'temp').mkdir()
+    env['TEMP'] = env['TMP'] = str(fixture/'temp')
 args = [str(fixture/'payload/bridge.exe'), '--headless-test', '--config', str(config)]
 p = subprocess.Popen(args, env=env, creationflags=subprocess.CREATE_NO_WINDOW)
 
@@ -69,11 +81,14 @@ try:
     relief_url = 'data:image/png;base64,' + base64.b64encode(relief_buffer.getvalue()).decode()
     assert req('POST', '/relief/jobs', {'dataUrl': relief_url}, authorized=False)[0] == 403
     heights = {}
-    for mode, detail in [('ink', 65), ('surface', 35)]:
+    modes = [('ink', 65), ('surface', 35)]
+    if clean_runtime:
+        modes += [('ai-depth', 35), ('ai-strokes', 35)]
+    for mode, detail in modes:
         status, raw = req('POST', '/relief/jobs', {'dataUrl': relief_url, 'mode': mode, 'detail': detail})
         assert status == 200, raw
         job = json.loads(raw)['id']
-        for _ in range(100):
+        for _ in range(2400 if clean_runtime else 100):
             status, raw = req('GET', '/relief/jobs/' + job)
             if json.loads(raw)['status'] not in ('queued', 'running'): break
             time.sleep(.05)
@@ -82,13 +97,14 @@ try:
         with Image.open(io.BytesIO(base64.b64decode(json.loads(raw)['grayDataUrl'].split(',')[1]))) as relief:
             assert relief.size == (16, 16)
             heights[mode] = relief.tobytes()
+        print('PASS packaged generation: ' + mode, flush=True)
     assert heights['ink'] != heights['surface'], 'both menu algorithms must produce distinct height data'
     assert req('POST', '/relief/jobs/' + job + '/cancel', {})[0] == 200
     assert req('GET', '/relief/jobs/' + job + '/result')[0] == 400
     duplicate = subprocess.Popen(args, env=env, creationflags=subprocess.CREATE_NO_WINDOW)
     assert duplicate.wait(timeout=15) == 0
     assert req('GET', '/health')[0] == 200
-    (fixture/'ink-packaged-results.json').write_text(json.dumps({'pass': True, 'version':version, 'authenticated':True, 'invalidMasksRejected':True, 'invalidPolicyRejected':True, 'pngArtifact':True, 'rasterPrepare':True, 'duplicateLauncher':True}, indent=2))
+    (fixture/'ink-packaged-results.json').write_text(json.dumps({'pass': True, 'version':version, 'authenticated':True, 'invalidMasksRejected':True, 'invalidPolicyRejected':True, 'pngArtifact':True, 'rasterPrepare':True, 'duplicateLauncher':True, 'noDeveloperRuntimeOnPath':clean_runtime, 'bundledGenerationModes':list(heights)}, indent=2))
     print('PASS frozen bridge: ink, authentication, original raster, local relief create/status/result/cancel, duplicate launcher')
 finally:
     # PyInstaller onefile has a bootloader child; terminate this owned test tree.

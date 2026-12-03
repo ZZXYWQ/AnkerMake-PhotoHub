@@ -13,32 +13,55 @@ import urllib.parse
 from cdp_loader import CDP_PORT, _send, _receive
 
 PROFILE = {'name': 'i18n-DRyMlxIt.js', 'sha256': 'afbdffa1d1a427ab70497e1657646904a0d9ce95e77346b483e74ef29cef47bf', 'patches': [['n=(e,n)=>e>3e4||n>3e4?`string_image_side_limit_exceeded`:e*n>16384e4?t[o]:null', 'n=(e,n)=>window.__EUFY_PHOTOCRAFT_LARGE_IMAGES===true?null:e>3e4||n>3e4?`string_image_side_limit_exceeded`:e*n>16384e4?t[o]:null'], ['if(l>524288e3)return s(`string_image_too_large`),!1;', 'if(window.__EUFY_PHOTOCRAFT_LARGE_IMAGES!==true&&l>524288e3)return s(`string_image_too_large`),!1;'], ['function gUe(e,t,n){return!t||!n?!1:e>47185920||Math.max(t,n)>11339||t*n>1e8}', 'function gUe(e,t,n){if(window.__EUFY_PHOTOCRAFT_LARGE_IMAGES===true)return!1;return!t||!n?!1:e>47185920||Math.max(t,n)>11339||t*n>1e8}'], ['kC=async()=>{let e=Z$();', 'kC=async()=>{if(window.__EUFY_PHOTOCRAFT_LARGE_IMAGES===true)return`keep`;let e=Z$();'], ['i=e.height,a=12800;if(r>a||i>a)', 'i=e.height,a=window.__EUFY_PHOTOCRAFT_LARGE_IMAGES===true?Infinity:12800;if(r>a||i>a)']]}
-REVISION = '1.25.04-native-raster-1'
+# Each resource keeps its own lexical symbols. Never apply one bundle's
+# private names in another bundle even when public export names are stable.
+PROFILES = [dict(PROFILE, symbols={
+    'checker': 'kUe', 'checker_end': 'AUe', 'resize': 'kC', 'plan': 'gUe',
+    'size': 'SNe', 'importer': 'LUe', 'initializers': 'O4();zC();AUe();zUe();',
+})]
+_NEW_SYMBOLS = {'checker': '$Ue', 'checker_end': 'eWe', 'resize': 'TC',
+                'plan': 'BUe', 'size': 'KNe', 'importer': 'sWe',
+                'initializers': 'O4();FC();eWe();lWe();'}
+PROFILES.append({
+    'name': 'i18n-CD-6Q60q.js',
+    'sha256': '56fa5527e433c388755865bb38727ee3bc9663deee0784441731125d6ae1eb6b',
+    'symbols': _NEW_SYMBOLS,
+    'patches': [[old.replace('gUe', 'BUe').replace('kC=async', 'TC=async'),
+                 new.replace('gUe', 'BUe').replace('kC=async', 'TC=async')]
+                for old, new in PROFILE['patches']],
+})
+REVISION = '1.25-native-raster-2'
 
 
 def patch_expression(raw):
-    if hashlib.sha256(raw).hexdigest() != PROFILE['sha256']:
+    digest = hashlib.sha256(raw).hexdigest()
+    profile = next((item for item in PROFILES if item['sha256'] == digest), None)
+    if profile is None:
         raise ValueError('Unsupported native import module')
     source = raw.decode('utf-8')
-    for old, new in PROFILE['patches']:
+    for old, new in profile['patches']:
         if source.count(old) != 1:
             raise ValueError('Native import patch anchor mismatch')
-    start = source.index('async function kUe(')
-    end = source.index('var AUe=', start)
+    names = profile['symbols']
+    head = 'async function ' + names['checker'] + '('
+    tail = 'var ' + names['checker_end'] + '='
+    if source.count(head) != 1 or source.count(tail) != 1:
+        raise ValueError('Native import checker boundary mismatch')
+    start = source.index(head)
+    end = source.index(tail, start)
     check = source[start:end]
-    for old, new in PROFILE['patches']:
+    for old, new in profile['patches']:
         check = check.replace(old, new)
-    check = check.replace('async function kUe(', 'async function PHNativeCheck(', 1)
-    # Compile the original checker in its own module scope. Native integrity,
-    # format, error and account-independent import behavior remain in place.
+    check = check.replace(head, 'async function PHNativeCheck(', 1)
     return ("(()=>{if(window.__EPC_NATIVE_RASTER_PATCH===" + json.dumps(REVISION) + ")return true;"
-            "O4();zC();AUe();zUe();const oldResize=kC,oldPlan=gUe,oldSize=SNe;"
-            "kC=async()=>window.__EUFY_PHOTOCRAFT_LARGE_IMAGES===true?'keep':oldResize();"
-            "gUe=(...args)=>window.__EUFY_PHOTOCRAFT_LARGE_IMAGES===true?false:oldPlan(...args);"
-            + check + ";kUe=PHNativeCheck;"
-            "SNe=async e=>{if(window.__EUFY_PHOTOCRAFT_LARGE_IMAGES!==true)return oldSize(e);"
+            + names['initializers']
+            + "const oldResize=" + names['resize'] + ",oldPlan=" + names['plan'] + ",oldSize=" + names['size'] + ";"
+            + names['resize'] + "=async()=>window.__EUFY_PHOTOCRAFT_LARGE_IMAGES===true?'keep':oldResize();"
+            + names['plan'] + "=(...args)=>window.__EUFY_PHOTOCRAFT_LARGE_IMAGES===true?false:oldPlan(...args);"
+            + check + ";" + names['checker'] + "=PHNativeCheck;"
+            + names['size'] + "=async e=>{if(window.__EUFY_PHOTOCRAFT_LARGE_IMAGES!==true)return oldSize(e);"
             "const size=await D4(e);if(!size)return null;return {...size,url:e}};"
-            "window.__EPC_NATIVE_IMPORT_FILE=file=>LUe({isDrop:true,selectFile:[file]});"
+            "window.__EPC_NATIVE_IMPORT_FILE=file=>" + names['importer'] + "({isDrop:true,selectFile:[file]});"
             "window.__EPC_NATIVE_RASTER_PATCH=" + json.dumps(REVISION) + ";return true})()")
 
 
@@ -83,17 +106,24 @@ def patch_native_import(websocket_url):
                     if reply.get('method'):
                         events.append(reply)
                 raise ValueError('Native patch event bound exceeded')
-            probe = call('Runtime.evaluate', {'expression': "(()=>({ready:window.__EPC_NATIVE_RASTER_PATCH===" + json.dumps(REVISION) + ",loaded:performance.getEntriesByType('resource').some(r=>{try{return new URL(r.name).origin===location.origin&&new URL(r.name).pathname.endsWith('/" + PROFILE['name'] + "')}catch{return false}})}))()", 'returnByValue': True, 'silent': True})
+            profile_names = json.dumps([item['name'] for item in PROFILES])
+            probe = call('Runtime.evaluate', {'expression': "(()=>({ready:window.__EPC_NATIVE_RASTER_PATCH===" + json.dumps(REVISION) + ",loaded:" + profile_names + ".filter(name=>performance.getEntriesByType('resource').some(r=>{try{return new URL(r.name).origin===location.origin&&new URL(r.name).pathname.endsWith('/'+name)}catch{return false}}))}))()", 'returnByValue': True, 'silent': True})
             value = probe.get('result', {}).get('value', {})
             if value.get('ready'):
                 return 'ready'
-            if not value.get('loaded'):
+            loaded = value.get('loaded') or []
+            if not loaded:
                 return 'pending'
+            if not isinstance(loaded, list) or len(loaded) != 1:
+                raise ValueError('Native import profile is ambiguous')
+            profile = next((item for item in PROFILES if item['name'] == loaded[0]), None)
+            if profile is None:
+                raise ValueError('Native import profile is not verified')
             enabled, breakpoint, paused = False, None, False
             try:
                 call('Debugger.enable')
                 enabled = True
-                candidates = [r['params'] for r in events if r.get('method') == 'Debugger.scriptParsed' and r['params'].get('url', '').split('?')[0].endswith('/' + PROFILE['name'])]
+                candidates = [r['params'] for r in events if r.get('method') == 'Debugger.scriptParsed' and r['params'].get('url', '').split('?')[0].endswith('/' + profile['name'])]
                 if len(candidates) != 1:
                     raise ValueError('Native module identity ambiguous')
                 script = candidates[0]
@@ -110,7 +140,7 @@ def patch_native_import(websocket_url):
                     if reply.get('method') == 'Debugger.paused':
                         paused = True
                         frames = reply.get('params', {}).get('callFrames', [])
-                        if not frames or frames[0].get('functionName') not in ('gUe', ''):
+                        if not frames or frames[0].get('functionName') not in (profile['symbols']['plan'], ''):
                             raise ValueError('Unexpected native sizing frame')
                         applied = call('Debugger.evaluateOnCallFrame', {'callFrameId': frames[0]['callFrameId'], 'expression': expression, 'returnByValue': True, 'silent': True})
                         if 'exceptionDetails' in applied or applied.get('result', {}).get('value') is not True:

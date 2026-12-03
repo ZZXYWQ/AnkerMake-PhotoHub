@@ -15,7 +15,7 @@
  async function addImage(dataUrl,width,height,mm=100,fileName='PhotoHub.png',persist=true,place){const ed=editor(),project=host.project(),dpi=host.dpi();if(!window.__EUFY_PHOTOCRAFT_LARGE_IMAGES&&(width>30000||height>30000||width*height>163840000))throw Error('图片超过原版尺寸限制，可在左下角开启解除限制。');if(!Number.isFinite(dpi)||dpi<=0||!Number.isFinite(mm)||mm<=0)throw Error('打印尺寸无效');if(persist)await api('/artifacts',{dataUrl});if(editor()!==ed||host.project()!==project)throw Error('项目已切换，图像已保存，未添加');let object;await ed.addImageByDpi(dataUrl,{width:mm*dpi/25.4,height:mm*height/width*dpi/25.4,fileName},o=>{object=o;},false);if(!object)throw Error('原软件未确认添加图片');try{if(place)place(object);}catch(error){if(ed.canvas.getObjects().includes(object))ed.canvas.remove(object);throw error;}const command=await ed.executeCommand('addImageCommand',{object});if(command?.id!==object.id)throw Error('已添加图片，但撤销记录未确认');
   // Native AddImageCommand.undo drops orientation from its redo arguments.
   // Preserve the transform of this import, including later user rotations.
-  if(place&&typeof command.undo==='function'){const undo=command.undo;command.undo=async function(...args){const current=ed.canvas.getObjects().find(o=>o.id===this.id);const meta=current?Object.fromEntries(['angle','flipX','flipY','originX','originY','_layerNameCus'].filter(k=>current[k]!==undefined).map(k=>[k,current[k]])):null;const ok=await undo.apply(this,args);if(ok&&meta&&this.arguments)Object.assign(this.arguments,meta);return ok;};}
+  if(place&&typeof command.undo==='function'){const undo=command.undo;command.undo=async function(...args){const current=ed.canvas.getObjects().find(o=>o.id===this.id);const meta=current?Object.fromEntries(['width','height','angle','skewX','skewY','flipX','flipY','originX','originY','visible','perPixelTargetFind','_layerNameCus','customInkModeConfig','photoHubInkMask','subPrintModel','colorLayerNum','whiteLayerNum','varnishLayerNum','colorInkDensity','whiteInkDensity','varnishInkDensity'].filter(k=>current[k]!==undefined).map(k=>[k,typeof current[k]==='object'?structuredClone(current[k]):current[k]])):null;const ok=await undo.apply(this,args);if(ok&&meta&&this.arguments)Object.assign(this.arguments,meta);return ok;};}
   ed.canvas.setActiveObject(object);ed.canvas.requestRenderAll();return object;}
  async function importFile(file){
   if(!file)return;if(/\.psd$/i.test(file.name||''))return importPSD(file);await finish();
@@ -26,11 +26,17 @@
  }
  async function importPSD(file,widthMm=100){if(!file)throw Error('请选择 PSD 文件');const result=await window.EPCPSD.importFile(file,{editor,host,status,finish,save:dataUrl=>api('/artifacts',{dataUrl}),widthMm});window.__EPC_LAST_PSD_IMPORT=result;return result;}
  function nativeTool(text){const item=[...document.querySelectorAll('.menu-list .menu-item')].find(e=>e.querySelector('.menu-item-text')?.textContent.trim()===text);if(!item)throw Error('当前页面未找到原版'+text+'入口');item.click();}
- async function boot(){await Promise.all([component('native-ui.js','EPCNativeUI'),component('context-menu.js','EPCContextMenu'),component('raster-tools.js','EPCRaster'),component('contours.js','EPCContours'),component('contour-host.js','EPCContourHost'),component('canvas-contours.js','EPCCanvasContours')]);
+ async function boot(){await Promise.all([component('native-ui.js','EPCNativeUI'),component('context-menu.js','EPCContextMenu'),component('raster-tools.js','EPCRaster'),component('contours.js','EPCContours'),component('contour-host.js','EPCContourHost'),component('canvas-contours.js','EPCCanvasContours'),component('local-ink-export.js','EPCLocalInkExport')]);
  component('ink-layer.js','EPCLayerInk').then(()=>component('ink-control.js','EPCInkControl')).then(control=>control.install({api,host,status})).catch(e=>status(e.message));
  raster=window.EPCRaster.create({editor,host,status,save:dataUrl=>api('/artifacts',{dataUrl}),onOptionsChange:options=>ui?.setColor(options.color)});contours=window.EPCCanvasContours.create({editor,host,status});
  layer=window.EPCLayerControls.create({editor,host,raster,finish,status,save:dataUrl=>api('/artifacts',{dataUrl})});
+ const colorRegions=window.EPCColorRegions.create({editor,host,finish,addImage,status});
+ const localInkExport=window.EPCLocalInkExport.create({api,status});
  const actions={};const action=(id,fn,disabled)=>actions[id]={run:values=>run(()=>fn(values)),disabled:()=>busy||!!disabled?.()};
+ action('export-plates',async()=>{
+  const result=await window.EPCPlateExport.save({host,finish});
+  if(result)status((result.written?'已保存五页分色 TIFF':'已请求下载五页分色 TIFF')+'（C / M / Y / K / W，'+result.width+' × '+result.height+'，300 DPI）。');
+ });
  action('new',async({width=2000,height=2000,mm=100}={})=>{await finish();if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1)throw Error('像素尺寸必须为正整数');const c=document.createElement('canvas');c.width=width;c.height=height;const ctx=c.getContext('2d');if(!ctx)throw Error('无法分配图像内存');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,width,height);const data=c.toDataURL('image/png');if(!data.startsWith('data:image/png;base64,'))throw Error('无法创建此尺寸图像，未降低分辨率');await addImage(data,width,height,mm);c.width=c.height=0;status('已创建白底图片，可直接移动或缩放。选择“画笔”后开始绘画。');});
  action('import',()=>{const input=document.createElement('input');input.type='file';input.accept='image/png,image/jpeg,image/webp,.psd';input.onchange=()=>run(()=>importFile(input.files?.[0]));input.click();});
  action('psd-import',({file,widthMm=100})=>importPSD(file,widthMm));
@@ -41,6 +47,8 @@
  for(const op of ['all','none','invert','feather','delete','fill','cutout'])action('selection-'+op,async params=>{if(contours.isEditing())await contours.finish();raster.setOptions(ui.toolOptions());await raster.selection(op,params);},()=>!plainImage());
  action('raster-undo',()=>raster.undo(),()=>!raster.isActive());action('raster-redo',()=>raster.undo(true),()=>!raster.isActive());
  action('layer-blend',v=>layer.blend(v),()=>!plainImage());
+ action('color-split',v=>colorRegions.split(v),()=>!plainImage());
+ action('color-split-form',()=>ui.showSide('color-split-form'),()=>!plainImage());
  action('layer-apply',v=>layer.apply(v),()=>!plainImage());action('layer-reset',()=>layer.reset(),()=>!plainImage());for(const op of ['selection','remove','invert','toggle'])action('mask-'+op,()=>layer.mask(op),()=>!plainImage());
  action('tool-options',values=>raster.setOptions(values));
  action('image-limit',({enabled})=>{window.__EUFY_PHOTOCRAFT_LARGE_IMAGES=enabled;status(enabled?'已解除单边及总像素校验，仍受可用内存与浏览器能力约束。':'已恢复原版图片尺寸校验。');});
@@ -56,12 +64,12 @@
  relief=window.EPCLocalRelief.create({api,host,finish,status});
  ui=window.EPCNativeUI.install({actions});
  window.EPCPanGuard?.install({editor});
- window.EPCFullResolution?.install(host);
+ window.EPCFullResolution?.install(host);window.EPCColorRegions?.install(host);
  window.EPCFlatPreview?.start({api,host,status});
- for(const id of ['layer-form','new-form','psd-form','contour-form','adjust-form','blur-form','levels-form','curves-form','feather-form','tools','help'])actions[id]=()=>ui.showSide(id);
+ for(const id of ['layer-form','new-form','psd-form','contour-form','adjust-form','blur-form','levels-form','curves-form','feather-form','local-ink-form','tools','help'])actions[id]=()=>ui.showSide(id);
  window.EPCContextMenu.install({actions,items:()=>{
-  const entries=[['new-form','新建图片…'],['psd-form','导入 PSD（保留图层）…']];
-  if(plainImage())entries.push(['layer-form','可编辑图层调整与效果…'],['mask-brush','蒙版画笔（显示）'],['mask-eraser','蒙版橡皮（隐藏）'],['mask-selection','从像素选区建立蒙版'],['mask-invert','反转蒙版'],['mask-toggle','启用／停用蒙版'],['mask-remove','移除蒙版'],['wand','魔术棒'],['select-rect','矩形像素选区'],['select-ellipse','椭圆像素选区'],['lasso','自由套索'],['clone','仿制图章'],['heal','取样修复'],['gradient','双色渐变'],['levels-form','色阶…'],['curves-form','曲线…'],['brush','画笔编辑图片'],['eraser','像素橡皮（透明擦除）'],['eyedropper','吸管'],['fill','连续同色填充'],['adjust-form','亮度／对比度／饱和度…'],['grayscale','灰度'],['invert','反相'],['blur-form','高斯模糊…'],['sharpen','锐化'],['contour-form','高级轮廓识别…']);
+  const entries=[['new-form','新建图片…'],['psd-form','导入 PSD（保留图层）…'],['local-ink-form','本机 CMYK 测试与导出（实验）…']];
+  if(plainImage())entries.push(['color-split-form','色块拆分为图层…'],['layer-form','可编辑图层调整与效果…'],['mask-brush','蒙版画笔（显示）'],['mask-eraser','蒙版橡皮（隐藏）'],['mask-selection','从像素选区建立蒙版'],['mask-invert','反转蒙版'],['mask-toggle','启用／停用蒙版'],['mask-remove','移除蒙版'],['wand','魔术棒'],['select-rect','矩形像素选区'],['select-ellipse','椭圆像素选区'],['lasso','自由套索'],['clone','仿制图章'],['heal','取样修复'],['gradient','双色渐变'],['levels-form','色阶…'],['curves-form','曲线…'],['brush','画笔编辑图片'],['eraser','像素橡皮（透明擦除）'],['eyedropper','吸管'],['fill','连续同色填充'],['adjust-form','亮度／对比度／饱和度…'],['grayscale','灰度'],['invert','反相'],['blur-form','高斯模糊…'],['sharpen','锐化'],['contour-form','高级轮廓识别…']);
   else if(selected())entries.push(['contour-edit','编辑轮廓形状']);
   entries.push(['contour-new','绘制新轮廓'],['rect','矩形轮廓'],['ellipse','椭圆轮廓']);
   if(contours.isEditing())entries.push(['delete-node','删除选中节点'],['simplify','简化轮廓'],['smooth','平滑轮廓']);
@@ -70,12 +78,22 @@
  }});
  relief.installRightPanel();
  const printAlgorithm=window.EPCPrintAlgorithm.create({host,relief,finish,status});printAlgorithm.install();
- window.__EPC_IMPORT_LARGE_FILE=file=>run(()=>importFile(file));window.__EPC_APP={actions,raster,contours,layer,relief,printAlgorithm,ui,importFile:file=>run(()=>importFile(file))};
+ window.__EPC_IMPORT_LARGE_FILE=file=>run(()=>importFile(file));window.__EPC_APP={actions,raster,contours,layer,relief,printAlgorithm,localInkExport,ui,importFile:file=>run(()=>importFile(file))};
  window.EPCComposition?.installUI({host,status});
  await api('/health');status('PhotoHub 已就绪：使用顶部菜单、左侧工具或原版右键菜单。');
  }
  boot().catch(error=>{window.__EPC_UI=false;status('PhotoHub 初始化失败：'+error.message);});
 })();
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -246,10 +264,17 @@ window.EPCComposition={create};
 /* AnkerMake PhotoHub 0.8.5 Public Beta. Host 5.1.3 / editor 1.25.04; older releases are unsupported. */
 /* Version-checked adapters for the installed online editor. Original source stays on its server. */
 (()=>{
+const profiles=[
+ {print:'PrintFileLayerManager-emMpUQft.js',gray:'printCanvasUtil-BGHFT_Zz.js',packet:'src-CeiAY1Ls.js'},
+ {print:'PrintFileLayerManager-CxXRHlrQ.js',gray:'printCanvasUtil-BJGZdxl9.js',packet:'src-OddYZXyi.js'}
+];
 const expected={
  'PrintFileLayerManager-emMpUQft.js':'602185844d03d385f6009735631245983fd39ced6949e0cf57679cc88eeb77e4',
  'printCanvasUtil-BGHFT_Zz.js':'c9eff7b02a982f4d6775a25258b18823184b701d72d31db65f6c16c2e2aac63c',
- 'src-CeiAY1Ls.js':'fe3d1aa08e10473756c2b7171f346dd4cb39f9b6216ae4f9d7b619ad90eab7eb'
+ 'src-CeiAY1Ls.js':'fe3d1aa08e10473756c2b7171f346dd4cb39f9b6216ae4f9d7b619ad90eab7eb',
+ 'PrintFileLayerManager-CxXRHlrQ.js':'ce61bbde985ef8c389b3069dfb528f94395352f6a23f77facb2b623d9eeae41c',
+ 'printCanvasUtil-BJGZdxl9.js':'f73320a0020d2197786bf7df4a389dd8b2086164c762acd9cb2034509924ce42',
+ 'src-OddYZXyi.js':'0d5d8770f045db9ab2b4ff617bdadd39edf50dd99105b57cde417f785ea09f53'
 };
 const patches={
  'printCanvasUtil-BGHFT_Zz.js':[
@@ -261,11 +286,12 @@ const patches={
  ],
  'src-CeiAY1Ls.js':[
  ['o.reverse(),t.rollSegmentSizes&&t.rollSegmentSizes.reverse();','const epcRollOrder=window.EPCRollPacket.order(o,t.rollSegmentSizes);o=epcRollOrder.cuts;if(epcRollOrder.sizes)t.rollSegmentSizes=epcRollOrder.sizes;'],
- ['let a=r.toDataURL();return r.width=0,r.height=0,r.remove(),a','let a=r.toDataURL();r.width=0,r.height=0,r.remove();return window.EPCLayerInk?await window.EPCLayerInk.rotatePolicy(e,a):a'],
+ ['let a=r.toDataURL();return r.width=0,r.height=0,r.remove(),a','let a=r.toDataURL();r.width=0,r.height=0,r.remove();return window.EPCLayerInk?await window.EPCLayerInk.rotatePolicy(e,a,true):a'],
+ ['t.dataMaskUrl&&=await K(t.dataMaskUrl)),t.dataUrl)', 't.dataMaskUrl&&=await K(t.dataMaskUrl)),await window.EPCRollContone.translucent(t,i.printLayerData[e],{roll:T,is3dPrint:i.is3dPrint,job:i}),T&&!i.is3dPrint&&t.dataUrl&&t.dataMaskUrl&&await window.EPCRollContone?.backedWhite(t,i.printLayerData[e]),t.dataUrl)'],
  // Read the dimensions of the exact PNG bytes already written into the TAR.
  // Validate segment rasters without rewriting whole-job device geometry.
  // A desktop RIP fixture does not establish the device protocol contract.
- ['C.print_file=d;let E=``;','C.print_file=d;let epcPacketImages=[],E=``;'],
+ ['C.print_file=d;let E=``;','C.print_file=d;await window.EPCRollContone.prepareTranslucent(n,i,T);let epcPacketImages=[],E=``;'],
  ['if(w.append(r,o),C.dataUrl_fileSize=o.length/1024','if(w.append(r,o),T&&window.__EPC_PRINT_PIPELINE?.mode===`optimized`&&epcPacketImages.push(window.EPCRollPacket.imageSize(o)),C.dataUrl_fileSize=o.length/1024'],
  ['let D=JSON.parse(JSON.stringify(i));D.printLayerData.forEach','let D=JSON.parse(JSON.stringify(i));if(T&&window.__EPC_PRINT_PIPELINE?.mode===`optimized`){if(!window.EPCRollPacket)throw Error(`卷材分段几何保护尚未加载，未生成打印包`);D=window.EPCRollPacket.normalize(D,epcPacketImages,{roll:true,mode:`optimized`});}D.printLayerData.forEach']
  ],
@@ -280,6 +306,11 @@ const patches={
  ['let l=Math.max(0,-h),u=Math.max(0,-_),d=Math.min(s.width-l,D),f=Math.min(s.height-u,ee)','let l=epcRollOptimized?0:Math.max(0,-h),u=epcRollOptimized?0:Math.max(0,-_),d=Math.min(s.width-l,D),f=Math.min(s.height-u,ee)']
  ]
 };
+// The new bundle preserves these exact patch anchors and public class exports.
+// Every source still passes its own full SHA and every anchor count at runtime.
+patches[profiles[1].print]=patches[profiles[0].print];
+patches[profiles[1].gray]=patches[profiles[0].gray];
+patches[profiles[1].packet]=patches[profiles[0].packet];
 const moduleCache=new Map();
 function compile(name,source,url){
  let code=source;
@@ -291,17 +322,22 @@ function compile(name,source,url){
 
   const records=/await F\.contourClipPathRenderCp\((\w+),(\w+),K\)/g;if([...code.matchAll(records)].length!==10)throw Error('原版墨路绘制顺序接口校验失败');code=code.replace(records,(s,o,ctx)=>'(await window.EPCRollPacket.render('+o+','+ctx+',K,()=>F.contourClipPathRenderCp('+o+','+ctx+',K)),window.__EPC_LAYER_INK?.record(K,'+o+'))');
   const clone='t({canvas:_,workspace:n})';if(code.split(clone).length!==2)throw Error('原版墨路图层继承接口校验失败');code=code.replace(clone,'t({canvas:window.EPCRollPacket.prepareCanvas(window.__EPC_LAYER_INK?.inherit(_)||_),workspace:n})');
-  // Keep policy attached after the original pixel-check/encoding step. Only
-  // the color output is tagged; native white and varnish remain unchanged.
+  // Capture the original flat-layer geometry before the native spot masks
+  // are processed. Carry the expected media outside the serialized job config.
   const ordinary='se=G.toDataURL({format:`png`}),ce.url_file_size=j(se),G.dispose()';
   if(code.split(ordinary).length!==3)throw Error('原版普通打印墨路接口校验失败');
-  code=code.replace(ordinary,'se=G.toDataURL({format:`png`}),epcInkPolicy=!s?await window.__EPC_LAYER_INK?.policy(G):null,ce.url_file_size=j(se),G.dispose()');
-  code=code.replace(ordinary,'se=G.toDataURL({format:`png`});try{epcInkPolicy=!s?await window.__EPC_LAYER_INK?.policy(G):null}catch(error){G.dispose();t(error);return}ce.url_file_size=j(se),G.dispose()');
+  code=code.replace(ordinary,'se=G.toDataURL({format:`png`}),epcInkPolicy=window.EPCRollContone.remember(r,await window.EPCLayerInk.policy(G)),ce.url_file_size=j(se),G.dispose()');
+  code=code.replace(ordinary,'se=G.toDataURL({format:`png`});try{epcInkPolicy=window.EPCRollContone.remember(r,await window.EPCLayerInk.policy(G))}catch(error){G.dispose();t(error);return}ce.url_file_size=j(se),G.dispose()');
+  for(const anchor of ['{...r,dataUrl:g}','{...r,dataUrl:h}']){
+   if(code.split(anchor).length!==2)throw Error('原版普通墨版传递接口校验失败');
+   code=code.replace(anchor,anchor.slice(0,-1)+',photoHubTranslucentExpected:window.EPCRollContone.expected(r)}');
+  }
   const declaration='var se=``,$=``,';if(code.split(declaration).length!==2)throw Error('原版普通打印状态接口校验失败');code=code.replace(declaration,'var epcInkPolicy,se=``,$=``,' );
-  const roll='T.addStatisticalEvent(c.dev_print_generate,E),$}return p.infoPC';if(code.split(roll).length!==2)throw Error('原版卷轴墨路输出接口校验失败');code=code.replace(roll,'T.addStatisticalEvent(c.dev_print_generate,E),!s&&epcInkPolicy?await window.__EPC_LAYER_INK.attach($,epcInkPolicy):$}return p.infoPC');
-  const flat='T.addStatisticalEvent(c.dev_print_generate,E),e($)})}async sharpenImage';if(code.split(flat).length!==2)throw Error('原版平面墨路输出接口校验失败');code=code.replace(flat,'T.addStatisticalEvent(c.dev_print_generate,E),Promise.resolve(!s&&epcInkPolicy?window.__EPC_LAYER_INK.attach($,epcInkPolicy):$).then(e,t)})}async sharpenImage');
-  const b='E.originalHasContentColorRightList=w,p.infoPC(`getPrintImgRet =end====11111 =color`,g,v);let N=';if(code.split(b).length!==2)throw Error('原版复合打印墨路接口校验失败');code=code.replace(b,'E.originalHasContentColorRightList=w,p.infoPC(`getPrintImgRet =end====11111 =color`,g,v);let epcInkPolicy;try{epcInkPolicy=await window.__EPC_LAYER_INK?.policy(K,Z,Q)}catch(error){t(error);return}let N=');
-  const out='e({dataMaskURL:V,dataColorURL:L})';if(code.split(out).length!==2)throw Error('原版墨路输出接口校验失败');code=code.replace(out,'Promise.resolve(window.__EPC_LAYER_INK?.attach(L,epcInkPolicy)||L).then(dataColorURL=>e({dataMaskURL:V,dataColorURL}),t)');
+  const roll='T.addStatisticalEvent(c.dev_print_generate,E),$}return p.infoPC';if(code.split(roll).length!==2)throw Error('原版卷轴墨路输出接口校验失败');code=code.replace(roll,'T.addStatisticalEvent(c.dev_print_generate,E),epcInkPolicy?await window.EPCLayerInk.attach($,epcInkPolicy):$}return p.infoPC');
+  const flat='T.addStatisticalEvent(c.dev_print_generate,E),e($)})}async sharpenImage';if(code.split(flat).length!==2)throw Error('原版平面墨路输出接口校验失败');code=code.replace(flat,'T.addStatisticalEvent(c.dev_print_generate,E),Promise.resolve(epcInkPolicy?window.EPCLayerInk.attach($,epcInkPolicy):$).then(e,t)})}async sharpenImage');
+  const b='E.originalHasContentColorRightList=w,p.infoPC(`getPrintImgRet =end====11111 =color`,g,v);let N=';if(code.split(b).length!==2)throw Error('原版复合打印墨路接口校验失败');code=code.replace(b,'E.originalHasContentColorRightList=w,p.infoPC(`getPrintImgRet =end====11111 =color`,g,v);let epcInkPolicy;try{epcInkPolicy=await window.EPCLayerInk.policy(K,Z,Q)}catch(error){t(error);return}let N=');
+  const out='e({dataMaskURL:V,dataColorURL:L})';if(code.split(out).length!==2)throw Error('原版墨路输出接口校验失败');code=code.replace(out,'Promise.resolve(window.EPCLayerInk.attach(L,epcInkPolicy)).then(dataColorURL=>e({dataMaskURL:V,dataColorURL,photoHubTranslucentExpected:!!epcInkPolicy?.translucent}),t)');
+  const pair='dataUrl:h.dataColorURL,dataMaskUrl:h.dataMaskURL';if(code.split(pair).length!==2)throw Error('原版分区墨路遮罩接口校验失败');code=code.replace(pair,pair+',photoHubTranslucentExpected:h.photoHubTranslucentExpected');
  }
  code=code.replace(/((?:from\s*|import\s*(?:\(\s*)?)\s*)(['"`])(\.\/?[^'"`]+)\2/g,(_,prefix,q,relative)=>prefix+q+new URL(relative,url).href+q).replaceAll('import.meta.url',JSON.stringify(url));
  if(name.startsWith('printCanvasUtil'))code+='\nexport async function EPCRender(obj,ctx,render){const cache=obj.objectCaching;obj.objectCaching=false;try{return await Ce(obj,()=>render?render(ctx):Q.contourClipPathRenderCp(obj,ctx));}finally{obj.objectCaching=cache;}}';
@@ -309,7 +345,7 @@ function compile(name,source,url){
 }
 async function patched(name){
  if(moduleCache.has(name))return moduleCache.get(name);
- const resources=performance.getEntriesByType('resource').map(r=>r.name);const sameAsset=u=>{try{const p=new URL(u);return p.origin===location.origin&&p.pathname.endsWith('/printCanvasUtil-BGHFT_Zz.js');}catch{return false;}};
+ const resources=performance.getEntriesByType('resource').map(r=>r.name);const sameAsset=u=>{try{const p=new URL(u);return p.origin===location.origin&&profiles.some(profile=>p.pathname.endsWith('/'+profile.gray));}catch{return false;}};
  const url=resources.find(u=>{try{const p=new URL(u);return p.origin===location.origin&&p.pathname.endsWith('/'+name);}catch{return false;}})||(()=>{const base=resources.find(sameAsset);return base?new URL(name,base).href:null;})();
  if(!url||new URL(url).origin!==location.origin)throw Error('当前编辑器版本尚不支持工艺合成。');
  const response=await fetch(url,{cache:'force-cache',signal:AbortSignal.timeout(20000)});if(!response.ok)throw Error('原版工艺模块读取失败');const source=await response.text(),hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(source)))].map(b=>b.toString(16).padStart(2,'0')).join('');
@@ -320,7 +356,11 @@ async function patched(name){
 
 }
 async function prepare(){
- const print=await patched('PrintFileLayerManager-emMpUQft.js'),preview=await patched('printCanvasUtil-BGHFT_Zz.js'),printPackage=await patched('src-CeiAY1Ls.js');
+ const urls=performance.getEntriesByType('resource').map(r=>r.name);
+ const candidates=profiles.filter(profile=>urls.some(url=>{try{const p=new URL(url);return p.origin===location.origin&&p.pathname.endsWith('/'+profile.gray);}catch{return false;}}));
+ if(candidates.length!==1)throw Error('当前工艺模块版本未验证或存在冲突。');
+ const profile=candidates[0];
+ const print=await patched(profile.print),preview=await patched(profile.gray),printPackage=await patched(profile.packet);
  window.EPCComposition.renderNative=preview.modified.EPCRender;
  return {print,preview,printPackage,install(controller){
   const restores=[];

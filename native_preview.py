@@ -10,6 +10,34 @@ from cdp_loader import CDP_PORT, MAX_MESSAGE, NoRedirects, allowed_editor, _send
 
 EDITOR_SHA = 'd304207c3e1a44c20936384d6a85544410b3f753ff1ae87d07247c4e70e7d709'
 
+PROFILES = [
+    {'editor': '2d-editor-DTNHGTzM.js', 'editor_sha': EDITOR_SHA,
+     'raster': 'cavasUtil-ByCG8TNr.js',
+     'raster_sha': 'e8476b5f1cbe1de5d8da12d173f672ce6e43db6f5dccc32c5769089c1c05412e',
+     'scale': 'X', 'manager': 'ci', 'scene': 'QA', 'engine': 'po'},
+    {'editor': '2d-editor-DQJqpKlh.js',
+     'editor_sha': 'ba60c4358865c7dac972d13d116a66bfa8876cb24463fb8c9f7bd5f30dffa260',
+     'raster': 'cavasUtil-DzECpb2u.js',
+     'raster_sha': 'fdff30808854689ccf03fe47872d45a1081806633fead8f8f765e66db6fe9007',
+     'scale': 'Y', 'manager': 'si', 'scene': 'JA', 'engine': 'lo'},
+]
+
+
+def bounded_raster_method(source, profile):
+    if hashlib.sha256(source.encode('utf-8')).hexdigest() != profile['raster_sha']:
+        raise ValueError('Native preview raster version is not verified')
+    head = 'async getCanvasGrayImgOf3dRelief('
+    tail = 'async get3dReliefColorImg('
+    if source.count(head) != 1 or source.count(tail) != 1:
+        raise ValueError('Preview raster method boundary mismatch')
+    start = source.index(head)
+    end = source.index(tail, start)
+    method = source[start:end].replace(head, 'async function(', 1)
+    anchor = 'var T=' + profile['scale'] + '.scaleToWidth(S.format_size_w,m,_);'
+    if method.count(anchor) != 1:
+        raise ValueError('Preview raster sizing anchor mismatch')
+    return method.replace(anchor, '_=Math.min(_,4096*25.4/Math.max(S.format_size_w,m));' + anchor)
+
 
 def prepare_preview(page_url):
     if not allowed_editor(page_url):
@@ -61,24 +89,17 @@ def prepare_preview(page_url):
             ready = call('Runtime.evaluate', expression='window.__PH_NATIVE_PREVIEW_SCENE_READY===3', returnByValue=True)
             if ready.get('result', {}).get('value'):
                 return {'ready': True}
-            identity = call('Runtime.evaluate', expression="(async()=>{const u=performance.getEntriesByType('resource').map(x=>x.name).find(u=>new URL(u).origin===location.origin&&new URL(u).pathname.endsWith('/2d-editor-DTNHGTzM.js'));if(!u)return null;const r=await fetch(u,{cache:'force-cache'});if(!r.ok)return null;return [...new Uint8Array(await crypto.subtle.digest('SHA-256',await r.arrayBuffer()))].map(x=>x.toString(16).padStart(2,'0')).join('')})()", awaitPromise=True, returnByValue=True)
-            if identity.get('result', {}).get('value') != EDITOR_SHA:
+            names = json.dumps([item['editor'] for item in PROFILES])
+            identity = call('Runtime.evaluate', expression="(async()=>{const urls=performance.getEntriesByType('resource').map(x=>x.name);const found=" + names + ".map(name=>({name,url:urls.find(u=>new URL(u).origin===location.origin&&new URL(u).pathname.endsWith('/'+name))})).filter(x=>x.url);if(found.length!==1)return null;const {name,url}=found[0];const r=await fetch(url,{cache:'force-cache'});if(!r.ok)return null;return {name,hash:[...new Uint8Array(await crypto.subtle.digest('SHA-256',await r.arrayBuffer()))].map(x=>x.toString(16).padStart(2,'0')).join('')}})()", awaitPromise=True, returnByValue=True)
+            identity = identity.get('result', {}).get('value') or {}
+            profile = next((item for item in PROFILES if item['editor'] == identity.get('name') and item['editor_sha'] == identity.get('hash')), None)
+            if profile is None:
                 raise ValueError('Native preview editor version is not verified')
-            # Bound the raster stage before canvas clones, PNGs and GPU buffers
-            # are allocated. The printer path continues to call the original.
-            raster = call('Runtime.evaluate', expression="(async()=>{const u=performance.getEntriesByType('resource').map(x=>x.name).find(u=>new URL(u).origin===location.origin&&new URL(u).pathname.endsWith('/cavasUtil-ByCG8TNr.js'));if(!u)return null;const r=await fetch(u,{cache:'force-cache'});if(!r.ok)return null;const source=await r.text();return {source,hash:[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(source)))].map(x=>x.toString(16).padStart(2,'0')).join('')}})()", awaitPromise=True, returnByValue=True)
+            # Only the matching editor/raster pair may share lexical symbols.
+            raster = call('Runtime.evaluate', expression="(async()=>{const u=performance.getEntriesByType('resource').map(x=>x.name).find(u=>new URL(u).origin===location.origin&&new URL(u).pathname.endsWith('/'+" + json.dumps(profile['raster']) + "));if(!u)return null;const r=await fetch(u,{cache:'force-cache'});if(!r.ok)return null;return {source:await r.text()}})()", awaitPromise=True, returnByValue=True)
             raster = raster.get('result', {}).get('value') or {}
-            if raster.get('hash') != 'e8476b5f1cbe1de5d8da12d173f672ce6e43db6f5dccc32c5769089c1c05412e':
-                raise ValueError('Native preview raster version is not verified')
-            source = raster['source']
-            start = source.index('async getCanvasGrayImgOf3dRelief(')
-            end = source.index('async get3dReliefColorImg(', start)
-            method = source[start:end].replace('async getCanvasGrayImgOf3dRelief(', 'async function(', 1)
-            anchor = 'var T=X.scaleToWidth(S.format_size_w,m,_);'
-            if method.count(anchor) != 1:
-                raise ValueError('Preview raster sizing anchor mismatch')
-            method = method.replace(anchor, '_=Math.min(_,4096*25.4/Math.max(S.format_size_w,m));' + anchor)
-            expression = "(()=>{const manager=ci.getInstance();if(manager.__phRasterPreviewBounded)return true;const original=manager.getCanvasGrayImgOf3dRelief,bounded=" + method + ";manager.getCanvasGrayImgOf3dRelief=function(...args){if(!window.__PH_PREVIEW_SESSION_ACTIVE||args[4]===true)return original.apply(this,args);window.EPCReliefPreview.stats.rasterBounded=(window.EPCReliefPreview.stats.rasterBounded||0)+1;const controller=window.__EPC_COMPOSITION;controller?.snapshot?.();if(controller?.sync?.().mode==='top')controller.validate();return bounded.apply(this,args)};manager.__phRasterPreviewBounded=true;return true})()"
+            method = bounded_raster_method(raster.get('source', ''), profile)
+            expression = "(()=>{const manager=" + profile['manager'] + ".getInstance();if(manager.__phRasterPreviewBounded)return true;const original=manager.getCanvasGrayImgOf3dRelief,bounded=" + method + ";manager.getCanvasGrayImgOf3dRelief=function(...args){if(!window.__PH_PREVIEW_SESSION_ACTIVE||args[4]===true)return original.apply(this,args);window.EPCReliefPreview.stats.rasterBounded=(window.EPCReliefPreview.stats.rasterBounded||0)+1;const controller=window.__EPC_COMPOSITION;controller?.snapshot?.();if(controller?.sync?.().mode==='top')controller.validate();return bounded.apply(this,args)};manager.__phRasterPreviewBounded=true;return true})()"
             manager = call('Runtime.evaluate', expression='window.__EPC_HOST.manager()')['result']['objectId']
             sizing = call('Runtime.evaluate', expression='window.__EPC_HOST.manager().getCanvasDpi')['result']['objectId']
             breakpoint = None
@@ -124,11 +145,11 @@ def prepare_preview(page_url):
                 if value.get('description') != 'Module':
                     continue
                 module_props = call('Runtime.getProperties', objectId=value['objectId'], ownProperties=True).get('result', [])
-                engine = next((p['value']['objectId'] for p in module_props if p['name'] == 'po' and p.get('value', {}).get('objectId')), None)
+                engine = next((p['value']['objectId'] for p in module_props if p['name'] == profile['engine'] and p.get('value', {}).get('objectId')), None)
                 if not engine:
                     continue
                 for prop in module_props:
-                    if prop['name'] == 'QA' and prop.get('value', {}).get('objectId'):
+                    if prop['name'] == profile['scene'] and prop.get('value', {}).get('objectId'):
                         applied = call('Runtime.callFunctionOn', objectId=prop['value']['objectId'], functionDeclaration="function(engine){if(!window.EPCReliefPreview?.installScene||!window.EPCReliefTiles)throw Error('Preview extension is not ready');const ok=window.EPCReliefPreview.installScene(this.prototype,engine);if(ok)window.__PH_NATIVE_PREVIEW_SCENE_READY=3;return ok}", arguments=[{'objectId': engine}], returnByValue=True)
                         if applied.get('result', {}).get('value') is True:
                             return {'ready': True}

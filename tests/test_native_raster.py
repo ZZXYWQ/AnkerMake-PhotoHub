@@ -45,15 +45,15 @@ class Handler(BaseHTTPRequestHandler):
                 self.server.commands.append(method)
                 result = {}
                 if method == 'Runtime.evaluate':
-                    result = {'result': {'type': 'function', 'objectId': 'pure'}} if params.get('awaitPromise') else {'result': {'value': {'loaded': True, 'ready': False}}}
+                    result = {'result': {'type': 'function', 'objectId': 'pure'}} if params.get('awaitPromise') else {'result': {'value': {'loaded': [self.server.profile['name']], 'ready': False}}}
                 elif method == 'Debugger.enable':
-                    self.frame({'method': 'Debugger.scriptParsed', 'params': {'url': 'https://fixture.invalid/editor/assets/' + native.PROFILE['name'], 'scriptId': 'source'}})
+                    self.frame({'method': 'Debugger.scriptParsed', 'params': {'url': 'https://fixture.invalid/editor/assets/' + self.server.profile['name'], 'scriptId': 'source'}})
                 elif method == 'Debugger.getScriptSource':
                     result = {'scriptSource': 'synthetic source, never executed'}
                 elif method == 'Debugger.setBreakpointOnFunctionCall':
                     result = {'breakpointId': 'owned-breakpoint'}
                 elif method == 'Runtime.callFunctionOn':
-                    self.frame({'method': 'Debugger.paused', 'params': {'callFrames': [{'functionName': 'gUe', 'callFrameId': 'owned-frame'}]}})
+                    self.frame({'method': 'Debugger.paused', 'params': {'callFrames': [{'functionName': self.server.profile['symbols']['plan'], 'callFrameId': 'owned-frame'}]}})
                 elif method == 'Debugger.evaluateOnCallFrame':
                     result = {'exceptionDetails': {'text': 'synthetic failure'}} if self.server.fail_patch else {'result': {'value': True}}
                 self.frame({'id': message['id'], 'result': result})
@@ -72,10 +72,10 @@ class NativeRasterTests(unittest.TestCase):
             native.patch_native_import('ws://example.com:19849/devtools/page/a')
 
     def test_success_and_failure_remove_breakpoint_and_resume(self):
-        for fail in (False, True):
-            with self.subTest(fail=fail):
+        for profile, fail in ((profile, fail) for profile in native.PROFILES for fail in (False, True)):
+            with self.subTest(profile=profile['name'], fail=fail):
                 server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
-                server.commands, server.fail_patch = [], fail
+                server.commands, server.fail_patch, server.profile = [], fail, profile
                 thread = threading.Thread(target=server.serve_forever, daemon=True)
                 thread.start()
                 try:

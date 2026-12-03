@@ -4,26 +4,29 @@
 #ifndef OutputRoot
   #error Supply /DOutputRoot=...
 #endif
-#define ProductVersion "0.8.7"
+#define ProductVersion "0.8.8"
 #include "branding\brand-assets.iss"
+#ifndef ManifestFile
+ #define ManifestFile "..\manifest.json"
+#endif
 #ifndef ProductRevision
- #define ProductRevision "4"
+ #define ProductRevision "12"
 #endif
 #ifndef BuildLabel
- #define BuildLabel "FlatPreviewFix"
+ #define BuildLabel "SmoothFade"
 #endif
 #ifndef OutputBaseName
- #define OutputBaseName "ZZXlab-AnkerMake-PhotoHub-0.8.7.4-FlatPreviewFix-Win10-Win11-x64-Setup"
+ #define OutputBaseName "ZZXlab-AnkerMake-PhotoHub-" + ProductVersion + "." + ProductRevision + "-" + BuildLabel + "-Win10-Win11-x64-Setup"
 #endif
 #ifndef ReleaseNoteFile
- #define ReleaseNoteFile "release-note.txt"
+ #define ReleaseNoteFile "release-note-local-ink.txt"
 #endif
 
 [Setup]
 AppId={{AC6B44DD-D70F-4C29-B206-AFB9F3A0A7C8}
 AppName=ZZXlab · AnkerMake PhotoHub
 AppVersion={#ProductVersion}.{#ProductRevision}
-AppVerName=ZZXlab · AnkerMake PhotoHub {#ProductVersion} {#BuildLabel} 公开测试版
+AppVerName=ZZXlab · AnkerMake PhotoHub {#ProductVersion}.{#ProductRevision} {#BuildLabel} 公开测试版
 AppPublisher=ZZXlab
 DefaultDirName={localappdata}\ZZXLAB\AnkerMake PhotoHub
 DefaultGroupName=ZZXlab
@@ -62,7 +65,7 @@ Source: "Manage-Plugin.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Start-PhotoHub.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Apply-Integration.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Launch-PhotoHub.ps1"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\manifest.json"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#ManifestFile}"; DestDir: "{app}"; DestName: "manifest.json"; Flags: ignoreversion
 Source: "branding\ZZXLAB.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "branding\{#BrandIconName}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "branding\brand-icon.json"; DestDir: "{app}"; Flags: ignoreversion
@@ -86,6 +89,45 @@ begin Result := '"' + S + '"'; end;
 function PowerShell: String;
 begin Result := ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'); end;
 
+function HostAt(const Folder: String): String;
+begin
+ Result := '';
+ if (Folder <> '') and FileExists(AddBackslash(Folder) + 'eufymake studio.exe') then Result := Folder;
+end;
+
+function HostFromRegistry(RootKey: Integer): String;
+var Names: TArrayOfString; I, Comma: Integer; Key, DisplayName, Folder, Icon: String;
+begin
+ Result := '';
+ Key := 'Software\Microsoft\Windows\CurrentVersion\Uninstall';
+ if not RegGetSubkeyNames(RootKey, Key, Names) then Exit;
+ for I := 0 to GetArrayLength(Names) - 1 do begin
+  if RegQueryStringValue(RootKey, Key + '\' + Names[I], 'DisplayName', DisplayName) then begin
+   DisplayName := Lowercase(DisplayName);
+   if (Pos('ankermake', DisplayName) > 0) or (Pos('anker make', DisplayName) > 0) or (Pos('eufymake', DisplayName) > 0) then begin
+    if RegQueryStringValue(RootKey, Key + '\' + Names[I], 'InstallLocation', Folder) then Result := HostAt(Folder);
+    if (Result = '') and RegQueryStringValue(RootKey, Key + '\' + Names[I], 'DisplayIcon', Icon) then begin
+     StringChangeEx(Icon, '"', '', True);
+     Comma := Pos(',', Icon); if Comma > 0 then Icon := Copy(Icon, 1, Comma - 1);
+     Result := HostAt(ExtractFileDir(Icon));
+    end;
+    if Result <> '' then Exit;
+   end;
+  end;
+ end;
+end;
+
+function FindInstalledHost: String;
+begin
+ Result := HostFromRegistry(HKCU);
+ if Result = '' then Result := HostFromRegistry(HKLM64);
+ if Result = '' then Result := HostFromRegistry(HKLM32);
+ if Result = '' then Result := HostAt(ExpandConstant('{localappdata}\eufyMake Studio'));
+ if Result = '' then Result := HostAt(ExpandConstant('{localappdata}\AnkerMake Studio'));
+ if Result = '' then Result := HostAt(ExpandConstant('{autopf}\eufyMake Studio'));
+ if Result = '' then Result := HostAt(ExpandConstant('{autopf}\AnkerMake Studio'));
+end;
+
 function IntegrationArgs(const Action, PackageRoot: String): String;
 begin
  Result := '-NoProfile -ExecutionPolicy Bypass -File ' + Quote(PackageRoot + '\Apply-Integration.ps1') +
@@ -105,6 +147,7 @@ begin
   '请选择包含 eufymake studio.exe 的原版安装目录。请先保存设计并退出原软件。', False, '');
  HostPage.Add('原版软件目录：');
  DefaultHost := ExpandConstant('{param:HOSTROOT|}');
+ if DefaultHost = '' then DefaultHost := FindInstalledHost;
  if DefaultHost = '' then DefaultHost := ExpandConstant('{localappdata}\eufyMake Studio');
  HostPage.Values[0] := DefaultHost;
  WizardForm.WelcomeLabel2.Caption := '此向导将安装 ZZXlab 的 AnkerMake PhotoHub 插件。' + #13#10#13#10 +
@@ -125,6 +168,13 @@ begin
  ExtractTemporaryFile('{#BrandIconName}');
  ExtractTemporaryFile('brand-icon.json');
  ExtractTemporaryFiles('{tmp}\payload\*');
+ ForceDirectories(ExpandConstant('{localappdata}\ZZXLAB\PhotoHub'));
+ WizardForm.StatusLabel.Caption := '正在检查内置运行组件和 AI 模型，无需另装开发环境…';
+ if (not Exec(ExpandConstant('{tmp}\payload\bridge.exe'), '--self-check-report ' + Quote(ExpandConstant('{localappdata}\ZZXLAB\PhotoHub\runtime-check.json')), '', SW_HIDE, ewWaitUntilTerminated, ExitCode)) or (ExitCode <> 0) then begin
+  Result := '内置运行组件检查未通过，尚未修改 AnkerMake。请确认安装包下载完整。' + #13#10 +
+   '检查结果：' + ExpandConstant('{localappdata}\ZZXLAB\PhotoHub\runtime-check.json');
+  Exit;
+ end;
  WizardForm.StatusLabel.Caption := '正在检查原版文件、编辑器版本和已有安装记录…';
  if (not Exec(PowerShell, IntegrationArgs('CheckInstall', ExpandConstant('{tmp}')), '', SW_HIDE, ewWaitUntilTerminated, ExitCode)) or (ExitCode <> 0) then
   Result := '安装检查未通过。请保存并退出 AnkerMake，确认主程序为 5.1.3、编辑器为 1.25.04，然后重试。' + #13#10 +

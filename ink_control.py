@@ -1,4 +1,4 @@
-# AnkerMake PhotoHub 0.7.0 Public Beta. Host 5.1.3 / editor 1.23.02 only; other host versions unsupported.
+# AnkerMake PhotoHub 0.8.8 Public Beta. Host 5.1.3 / editor 1.25.04 only; other host versions unsupported.
 """Version-checked, current-user native RIP channel controller. No printer commands."""
 import ctypes as C
 from ctypes import wintypes as W
@@ -200,7 +200,7 @@ class InkController:
             if s.ready or s.fault:
                 break
             time.sleep(.03)
-        if s.magic != 0x31494850 or s.version != 2 or s.pid != pid or not s.ready:
+        if s.magic != 0x31494850 or s.version not in (2, 3, 4) or s.pid != pid or not s.ready:
             raise ValueError(f'墨路组件未就绪（{s.fault}）；本次未应用通道设置')
         return s
 
@@ -230,5 +230,5 @@ class InkController:
                     'rows': s.rows, 'cachedFiles': s.files, 'bytes': s.bytes,
                     'nativePlaneOrder': ['K', 'C', 'M', 'Y', 'W1', 'W2'],
                     'beforeNonzero': list(s.before), 'afterNonzero': list(s.after),
-                    'layerPolicySupported': True, 'layerPolicyRequired': bool(s.policyRequired),
+                    'layerPolicySupported': True, 'densityPolicySupported': s.version >= 3, 'planarGradientSupported': s.version >= 4, 'layerPolicyRequired': bool(s.policyRequired),
                     'layerPolicyActive': bool(s.policyActive), 'layerPolicyPixels': s.policyPixels}

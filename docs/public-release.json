@@ -1,13 +1,13 @@
 {
-  "installerVersion": "0.8.7.4",
-  "featureVersion": "0.8.7",
+  "installerVersion": "0.8.8.12",
+  "featureVersion": "0.8.8",
   "hostVersion": "5.1.3",
   "editorVersion": "1.25.04",
   "platform": "Windows 10/11 x64",
   "uiLanguage": "zh-CN",
   "englishUi": "planned-no-release-date",
   "channel": "public-beta",
-  "tag": "v0.8.7.4-flatpreviewfix-public-beta",
-  "installer": "ZZXlab-AnkerMake-PhotoHub-0.8.7.4-FlatPreviewFix-Win10-Win11-x64-Setup.exe",
-  "sha256": "d93679bd6158aa0f314bad42e880135913cf428887db5dc274425429284c0368"
+  "tag": "v0.8.8.12-smoothfade-public-beta",
+  "installer": "ZZXlab-AnkerMake-PhotoHub-0.8.8.12-SmoothFade-Win10-Win11-x64-Setup.exe",
+  "sha256": "ad9148dea0a1a95d41d4f97d051bb8166c48306cef2a6b900e4dbccd435d2267"
 }

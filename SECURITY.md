@@ -1,6 +1,6 @@
 # 安全问题
 
-当前公开安装包为 **PhotoHub 0.8.7.4 FlatPreviewFix 公开测试版**（功能版本 0.8.7），仅适配 **AnkerMake Studio 5.1.3 / 编辑器 1.25.04 / Windows 10/11 x64**。下载与 SHA256 见 [本版 Release](https://github.com/ZZXYWQ/AnkerMake-PhotoHub/releases/tag/v0.8.7.4-flatpreviewfix-public-beta)。历史版本仅供存档，不是当前推荐版。所有公开版本都是测试版，可能存在较多 Bug，没有固定更新或修复时限；这不排除适用法律规定的强制义务。自动检查通过不代表安装包已通过安全审计或所有工艺已实物验收。
+当前公开安装包为 **PhotoHub 0.8.8.12 SmoothFade 公开测试版**（功能版本 0.8.8），仅适配 **AnkerMake Studio 5.1.3 / 编辑器 1.25.04 / Windows 10/11 x64**。下载与 SHA256 见 [本版 Release](https://github.com/ZZXYWQ/AnkerMake-PhotoHub/releases/tag/v0.8.8.12-smoothfade-public-beta)。历史版本仅供存档，不是当前推荐版。所有公开版本都是测试版，可能存在较多 Bug，没有固定更新或修复时限；这不排除适用法律规定的强制义务。自动检查通过不代表安装包已通过安全审计或所有工艺已实物验收。
 
 请勿在公开 Issue 中粘贴凭据、桥接 token、账号资料、私有项目、抓包或可利用的敏感细节。若仓库已启用 GitHub 的私有漏洞报告，请通过 Security → Report a vulnerability 提交；否则先创建不含漏洞细节的联系请求。
 
@@ -8,7 +8,7 @@
 
 ## English
 
-The current public installer is **PhotoHub 0.8.7.4 FlatPreviewFix Public Beta** (feature version 0.8.7), for **AnkerMake Studio 5.1.3 / editor 1.25.04 / Windows 10 or 11 x64**. Older versions are historical archives, not current recommendations. The plugin UI is currently Chinese only; an English UI is planned without a committed release date.
+The current public installer is **PhotoHub 0.8.8.12 SmoothFade Public Beta** (feature version 0.8.8), for **AnkerMake Studio 5.1.3 / editor 1.25.04 / Windows 10 or 11 x64**. Older versions are historical archives, not current recommendations. The plugin UI is currently Chinese only; an English UI is planned without a committed release date.
 
 All public releases are betas with possible bugs and no guaranteed fix schedule, subject to mandatory law. CI success is not a security certification or hardware validation. Never post credentials, serial numbers, private designs, captures, or exploit details publicly. Use **Security → Report a vulnerability** if available; otherwise open a sanitized contact request first. Ordinary bugs belong in [Issues](https://github.com/ZZXYWQ/AnkerMake-PhotoHub/issues) with versions and reproduction steps.
 

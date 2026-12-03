@@ -11,7 +11,8 @@
   // exposing the editor/project pair directly in React hooks. Only import a
   // module whose bytes and public singleton export have been verified.
   const managerModules = [
-    {name: 'cavasUtil-ByCG8TNr.js', hash: 'e8476b5f1cbe1de5d8da12d173f672ce6e43db6f5dccc32c5769089c1c05412e', key: 'Y'}
+    {name: 'cavasUtil-ByCG8TNr.js', hash: 'e8476b5f1cbe1de5d8da12d173f672ce6e43db6f5dccc32c5769089c1c05412e', key: 'Y'},
+    {name: 'cavasUtil-DzECpb2u.js', hash: 'fdff30808854689ccf03fe47872d45a1081806633fead8f8f765e66db6fe9007', key: 'Y'}
   ];
   function validEditor(editor) {
     const canvas = editor?.canvas, upper = canvas?.upperCanvasEl, lower = canvas?.lowerCanvasEl;

@@ -9,3 +9,8 @@ if($TestHost){$flags=@('-DPH_TEST_HOST');$name='PhotoHubInk-test.dll'}
 & $Zig cc -target x86_64-windows-gnu -O2 -shared @flags @sources -lbcrypt -o (Join-Path $out $name)
 if($LASTEXITCODE -ne 0){throw 'Native ink module build failed'}
 Get-FileHash (Join-Path $out $name)
+if(!$TestHost){
+ & $Zig cc -target x86_64-windows-gnu -O2 -municode '-Wl,--stack,8388608' (Join-Path $PSScriptRoot 'PhotoHubLocalRip.c') -lbcrypt -o (Join-Path $out 'PhotoHubLocalInk.exe')
+ if($LASTEXITCODE -ne 0){throw 'Local CMYK export helper build failed'}
+ Get-FileHash (Join-Path $out 'PhotoHubLocalInk.exe')
+}

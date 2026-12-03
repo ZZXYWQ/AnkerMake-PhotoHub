@@ -76,7 +76,9 @@ try{
  if($Action -eq 'Install'){
   $state=Get-Content -LiteralPath (Join-Path $EditorRoot '.photocraft-plugin-backup/state.json') -Raw -Encoding UTF8|ConvertFrom-Json
   [IO.Directory]::CreateDirectory($ProductRoot)|Out-Null
-  $saved=[ordered]@{version='0.8.7';hostRoot=$HostRoot;editorRoot=$EditorRoot;supportRoot=[string]$state.supportRoot;installedAt=[DateTime]::UtcNow.ToString('o')}
+  $saved=[ordered]@{version='0.8.8';hostRoot=$HostRoot;editorRoot=$EditorRoot;supportRoot=[string]$state.supportRoot;installedAt=[DateTime]::UtcNow.ToString('o')}
+  $packageSpec=Get-Content -LiteralPath (Join-Path $PackageRoot 'manifest.json') -Raw -Encoding UTF8|ConvertFrom-Json
+  if($packageSpec.PSObject.Properties.Name -contains 'buildVersion'){$saved.buildVersion=[string]$packageSpec.buildVersion}
   if($ShortcutPath){$saved.shortcutPath=$ShortcutPath}
   [IO.File]::WriteAllText($record,($saved|ConvertTo-Json),(New-Object Text.UTF8Encoding($false)))
  }

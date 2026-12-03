@@ -8,7 +8,9 @@
 
 PhotoHub is an unofficial Windows plugin. It adds image editing, layered PSD import, contour tools, per-layer ink-channel testing, oversized-image printing optimizations, and local AI relief or stroke-texture generation while retaining the host's account and printing workflow.
 
-**Current public installer: 0.8.7.4 FlatPreviewFix Public Beta** (feature version 0.8.7). Requires **AnkerMake Studio 5.1.3 / editor 1.25.04 / Windows 10 or 11 x64**. Other host/editor versions, ARM64 and 32-bit Windows are unsupported. Not every Windows build has been tested.
+**Current public installer: 0.8.8.12 SmoothFade Public Beta** (feature version 0.8.8). Requires **AnkerMake Studio 5.1.3 / editor 1.25.04 / Windows 10 or 11 x64**. Other host/editor versions, ARM64 and 32-bit Windows are unsupported. Not every Windows build has been tested.
+
+**Semi-transparency is still experimental.** Physical roll samples showed CMY and white steps. Pure K isolation remains unconfirmed. [Test results and earlier bugs](docs/RELEASE-0.8.8.12.md#english-test-results)
 
 > **The plugin UI is currently Chinese only. An English UI is planned for a later release, with no announced date. This English README does not mean the application already has an English interface.**
 >
@@ -21,7 +23,7 @@ PhotoHub is an unofficial Windows plugin. It adds image editing, layered PSD imp
 | Edit images on the canvas | New images, brushes, eraser, magic wand, rectangle/ellipse/lasso selections, feathering, masks, clone/sample repair, gradients, levels, curves and basic filters |
 | Bring PSD layers into print preparation | Pixel layers retain position, opacity and order; assign techniques and ink channels independently |
 | Combine layered techniques | Overlap mode, top-surface mode and a semi-transparent-pixel ignore option |
-| Test individual ink channels | Enable C, M, Y and K separately or in combinations per layer; this public version does not include percentage controls |
+| Test individual ink channels | Enable C, M, Y and K separately or in combinations per layer; per-layer percentage controls are experimental |
 | Work with contours | Boundary detection, image-to-contour conversion, node editing, drawing, simplification and smoothing |
 | Prepare oversized roll images | Retain the original source pixels; choose the original printing path for ordinary images or the optimized path for oversized images |
 | Generate relief locally | Bundled CPU models for AI Depth and AI Stroke Texture, chosen one at a time; four traditional modes remain available |
@@ -41,9 +43,9 @@ The tiled flat preview is improved but is still bounded by graphics memory and i
 
 ## Download, install and update
 
-Download the single EXE from the [0.8.7.4 public beta release](https://github.com/ZZXYWQ/AnkerMake-PhotoHub/releases/tag/v0.8.7.4-flatpreviewfix-public-beta):
+Download the single EXE from the [0.8.8.12 public beta release](https://github.com/ZZXYWQ/AnkerMake-PhotoHub/releases/tag/v0.8.8.12-smoothfade-public-beta):
 
-`ZZXlab-AnkerMake-PhotoHub-0.8.7.4-FlatPreviewFix-Win10-Win11-x64-Setup.exe`
+`ZZXlab-AnkerMake-PhotoHub-0.8.8.12-SmoothFade-Win10-Win11-x64-Setup.exe`
 
 1. Obtain the UV edition of Studio from the [official download page](https://www.eufymake.com/eufymake-studio). Check the installed Studio and editor versions against the requirements above; the official download may change over time. Do not force an unsupported version.
 2. Wait for printing to finish, save the design, make a backup, and fully exit Studio.

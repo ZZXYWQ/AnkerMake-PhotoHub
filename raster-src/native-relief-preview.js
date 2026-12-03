@@ -2,8 +2,17 @@
 (()=>{'use strict';
 let installed=false,checking=null;
 const stats={resized:0,last:null,legacyResized:0,legacyLast:null};
-document.addEventListener?.('click',e=>{if(e.target.closest?.('button[class*="_ButtonPreview_"]'))window.__PH_PREVIEW_SESSION_ACTIVE=true;},true);
-if(typeof MutationObserver==='function')new MutationObserver(()=>{if(document.body.classList.contains('epc-native-layout'))window.__PH_PREVIEW_SESSION_ACTIVE=false;}).observe(document.body,{attributes:true,attributeFilter:['class']});
+// Preparing the native preview is asynchronous. Editing layout remains present
+// during preparation; incidental class changes must not cancel that request.
+let enteredPreview=false;
+function resetSession(){enteredPreview=false;window.__PH_PREVIEW_SESSION_ACTIVE=false;}
+document.addEventListener?.('click',e=>{
+ if(e.target.closest?.('[class*="_callBackBtn_"]'))resetSession();
+ else if(e.target.closest?.('button[class*="_ButtonPreview_"]')){enteredPreview=false;window.__PH_PREVIEW_SESSION_ACTIVE=true;}
+},true);
+function observeSession(){if(!window.__PH_PREVIEW_SESSION_ACTIVE)return;if(!document.body.classList.contains('epc-native-layout'))enteredPreview=true;else if(enteredPreview)resetSession();}
+if(typeof MutationObserver==='function')new MutationObserver(observeSession).observe(document.body,{attributes:true,attributeFilter:['class']});
+window.EPCPreviewSession={reset:resetSession,observe:observeSession};
 function installScene(prototype,engine){
  if(!prototype||typeof prototype.getTextureGeometry!=='function')throw Error('原版浮雕预览场景接口不匹配');
  window.EPCReliefTiles?.install(prototype,engine);

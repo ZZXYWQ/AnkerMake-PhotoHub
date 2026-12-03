@@ -1,4 +1,4 @@
-# AnkerMake PhotoHub 0.8.7 Public Beta. Host 5.1.3 / editor 1.25.04 only.
+# AnkerMake PhotoHub 0.8.8 Public Beta. Host 5.1.3 / editor 1.25.04 only.
 """Local, token-authenticated PhotoCraft bridge. No account/printer APIs."""
 import argparse
 import base64
@@ -24,6 +24,9 @@ from ink_control import InkController
 from whole_image import prepare_whole, split_whole_height
 from local_relief import LocalRelief
 from native_preview import prepare_preview
+from local_ink_export import LocalInkExport
+
+BUILD_VERSION = '0.8.8.5'
 
 BASE = Path(sys.executable).parent if getattr(sys, 'frozen', False) else Path(__file__).parent
 DATA = Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / 'EufyPhotoCraftBridge'
@@ -225,7 +228,7 @@ class LocalServer(ThreadingHTTPServer):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = 'AnkerMakePhotoHubBridge/0.8.7'
+    server_version = 'AnkerMakePhotoHubBridge/0.8.8'
 
     def log_message(self, *_):
         pass
@@ -255,7 +258,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         public_path = urllib.parse.unquote(urllib.parse.urlsplit(self.path).path)
-        if public_path in ('/integration.js', '/adapter.js', '/embedded-ui.js', '/contours.js', '/contour-host.js', '/large-image-import.js', '/context-menu.js', '/native-ui.js', '/raster-tools.js', '/canvas-contours.js', '/ink-control.js', '/ink-layer.js') or public_path.startswith('/editor/'):
+        if public_path in ('/integration.js', '/adapter.js', '/embedded-ui.js', '/contours.js', '/contour-host.js', '/large-image-import.js', '/context-menu.js', '/native-ui.js', '/raster-tools.js', '/canvas-contours.js', '/ink-control.js', '/ink-layer.js', '/local-ink-export.js') or public_path.startswith('/editor/'):
             if self.headers.get('Host') not in (f'127.0.0.1:{self.server.server_port}', f'localhost:{self.server.server_port}'):
                 return self.send_json(403, {'error': 'Invalid local host'})
             root = (BASE if getattr(sys, 'frozen', False) else BASE / 'payload').resolve()
@@ -281,7 +284,16 @@ class Handler(BaseHTTPRequestHandler):
         if not self.authorized():
             return self.send_json(403, {'error': '本机扩展身份验证失败'})
         if self.path == '/health':
-            return self.send_json(200, {'version': '0.8.7', 'ready': True, 'online': getattr(self.server, 'loader', {}).get('status')})
+            return self.send_json(200, {'version': '0.8.8', 'buildVersion': BUILD_VERSION, 'ready': True, 'online': getattr(self.server, 'loader', {}).get('status')})
+        if self.path == '/ink/local-export/capabilities':
+            return self.send_json(200, self.server.local_ink_export.capabilities())
+        local_match = re.fullmatch(r'/ink/local-export/jobs/([a-f0-9]{32})(/result)?', self.path)
+        if local_match:
+            try:
+                value = self.server.local_ink_export.result(local_match[1]) if local_match[2] else self.server.local_ink_export.status(local_match[1])
+                return self.send_json(200, value)
+            except Exception as exc:
+                return self.send_json(400, {'error': str(exc)})
         match = re.fullmatch(r'/relief/jobs/([a-f0-9]{32})(/result)?', self.path)
         if match:
             try:
@@ -304,6 +316,13 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < length <= MAX_BODY:
                 return self.send_json(413, {'error': '请求超过本机桥接内存上限；没有缩小图片'})
             body = json.loads(self.rfile.read(length))
+            if self.path == '/ink/local-export/jobs':
+                return self.send_json(200, self.server.local_ink_export.create(body))
+            local_match = re.fullmatch(r'/ink/local-export/jobs/([a-f0-9]{32})/cancel', self.path)
+            if local_match:
+                if body != {}:
+                    raise ValueError('取消本机任务不接受额外参数')
+                return self.send_json(200, self.server.local_ink_export.cancel(local_match[1]))
             if self.path == '/relief/preview/prepare':
                 return self.send_json(200, prepare_preview(body.get('pageUrl')))
             if self.path == '/relief/preview/checkpoint':
@@ -362,7 +381,13 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--config', type=Path, default=BASE / 'config.json')
     parser.add_argument('--headless-test', action='store_true')
+    parser.add_argument('--self-check-report', type=Path)
     args = parser.parse_args()
+    if args.self_check_report:
+        from package_selfcheck import check_package
+        report = check_package(BASE)
+        args.self_check_report.write_text(json.dumps(report, ensure_ascii=False), encoding='utf-8')
+        raise SystemExit(0 if report['pass'] else 1)
     config = json.loads(args.config.read_text(encoding='utf-8-sig'))
     if config.get('dataRoot'):
         DATA = Path(config['dataRoot'])
@@ -381,6 +406,7 @@ def main():
     server.token, server.headless = config['token'], args.headless_test
     server.ink = InkController(BASE, config)
     server.relief = LocalRelief(DATA, read_raster_data_url, BASE / 'models' / 'depth')
+    server.local_ink_export = LocalInkExport(BASE, config, DATA)
     if not args.headless_test:
         server.ink.start()
         server.loader = start_loader(config)

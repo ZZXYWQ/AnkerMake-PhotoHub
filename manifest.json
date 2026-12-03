@@ -43,7 +43,12 @@
       "sha256": "84aa4a85cb36a987c38a1c76b5fb1b00a0201ce467ec7692555f479de3e2ab49"
     }
   ],
-  "version": "0.8.7",
+  "version": "0.8.8",
+  "buildVersion": "0.8.8.12",
+  "buildLabel": "SmoothFade",
+  "localInkExportProtocol": 1,
+  "localInkExportExperimental": true,
+  "productionInkRatiosVerified": false,
   "hostEditorVersion": "1.25.04",
   "entryScript": "main.editor.js",
   "indexPath": "index.html",
@@ -67,5 +72,6 @@
     "modelSha256": "20abca03c5eba9545633d032c88d7c8f20fd6d55ed85f2f2730482a97c78e6c3",
     "license": "MIT",
     "experimental": true
-  }
+  },
+  "nativeInkProtocol": 4
 }

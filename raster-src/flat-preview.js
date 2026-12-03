@@ -35,6 +35,24 @@ function bind(host){
  };bindings.set(ed,state);return state;
 }
 function load(src){return new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(Error('平面预览图片读取失败'));image.src=src;});}
+async function readySources(host){
+ const ed=host.editor(),project=host.project(),full=window.EPCFullResolution;
+ if(!full?.enabled||!await full.install(host))throw Error('原图高清接口尚未就绪');
+ const images=[];const visit=o=>{if(o.visible===false||o._skipPrint)return;if(o.type==='image'&&Math.max(o.pixelWidth||o.width||0,o.pixelHeight||o.height||0)>30000)images.push(o);for(const c of o._objects||[])visit(c);};ed.canvas.getObjects().forEach(visit);
+ for(const o of images){
+  if(!await full.ensure(o,host))throw Error('完整原图尚未就绪，未使用缩略图生成高清预览');
+  const image=o._element;
+  if(typeof image?.decode==='function')try{await image.decode();}catch(error){
+   // Chromium may reject decode() for an already drawable very large image.
+   // Confirm the loaded full source actually draws, rather than accepting a
+   // broken image or silently falling back to a thumbnail.
+   if(!image.complete||!image.naturalWidth||!image.naturalHeight)throw error;
+   const probe=document.createElement('canvas');probe.width=probe.height=1;
+   try{const ctx=probe.getContext('2d');if(!ctx)throw error;ctx.drawImage(image,image.naturalWidth-1,image.naturalHeight-1,1,1,0,0,1,1);}finally{probe.width=probe.height=0;}
+  }
+ }
+ if(host.editor()!==ed||host.project()!==project)throw Error('项目已切换');return true;
+}
 function release(tiles){for(const t of tiles||[]){t.image.width=0;t.image.height=0;}}
 function textureFor(base,tile){
  if(!base.source?.constructor)throw Error('原版预览纹理来源接口不匹配');
@@ -118,14 +136,14 @@ function start({api,host,status:say}){
  const guard=async event=>{const button=event.target.closest?.('button[class*="_ButtonPreview_"]');if(!button||button.disabled)return;if(bypass.has(button)){bypass.delete(button);return;}
   if(!eligible(host)||window.__EPC_APP?.printAlgorithm?.busy)return;
   event.preventDefault();event.stopImmediatePropagation();if(preparing)return;preparing=true;const project=host.project();
-  try{status('正在准备高清平面预览…');const ready=await api('/relief/preview/prepare',{pageUrl:location.href});if(!ready?.ready)throw Error('预览接口尚未就绪');
+  try{status('正在准备高清平面预览…');await readySources(host);const ready=await api('/relief/preview/prepare',{pageUrl:location.href});if(!ready?.ready)throw Error('预览接口尚未就绪');
    if(host.project()!==project)throw Error('项目已切换');
    const checkpoint=await api('/relief/preview/checkpoint',{reason:'flat-color-preview',project,projectData:host.manager().getProjectData(),canvas:host.editor().getJson(),viewport:host.editor().canvas.viewportTransform});
    if(!checkpoint?.saved||host.project()!==project)throw Error('预览恢复点未确认');
    bypass.add(button);button.click();
-  }catch(e){status('未打开预览：'+e.message);}finally{preparing=false;}
+  }catch(e){window.EPCPreviewSession?.reset();status('未打开预览：'+e.message);}finally{preparing=false;}
  };
  document.addEventListener('click',guard,true);const result={dispose(){document.removeEventListener('click',guard,true);}};window.__PH_FLAT_PREVIEW_BOOT=result;return result;
 }
-window.EPCFlatPreview={plan,placement,textureFor,eligible,bind,install,start,stats};
+window.EPCFlatPreview={plan,placement,textureFor,eligible,bind,install,start,stats,readySources};
 })();

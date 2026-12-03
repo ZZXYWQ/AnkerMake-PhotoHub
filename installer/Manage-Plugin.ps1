@@ -12,7 +12,7 @@
 )
 if (!$PayloadRoot) { $PayloadRoot=Join-Path $PSScriptRoot '..\payload' }
 if (!$Manifest) { $Manifest=Join-Path $PSScriptRoot '..\manifest.json' }
-# AnkerMake PhotoHub 0.8.7 Public Beta; host/editor/native ABI must all be validated.
+# AnkerMake PhotoHub 0.8.8 Public Beta; host/editor/native ABI must all be validated.
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $HostRoot = [IO.Path]::GetFullPath($HostRoot).TrimEnd('\','/')

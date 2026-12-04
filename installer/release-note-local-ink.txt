@@ -1,4 +1,4 @@
-ZZXlab · AnkerMake PhotoHub 0.8.8.12 SmoothFade 本机测试版
+ZZXlab · AnkerMake PhotoHub 0.8.8.12 SmoothFade 公开测试版
 
 本次调整普通半透明图层的渐隐。用透明 PNG 打样时，请同时观察实色笔画的白底和字尾的颗粒。白墨滑条仍然有效；复用旧 W25 工程时，可在副本上把 W 调到 100% 对照实色区。
 

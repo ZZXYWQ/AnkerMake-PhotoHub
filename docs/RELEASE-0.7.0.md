@@ -1,6 +1,6 @@
 # AnkerMake PhotoHub 插件 0.7.0 公开测试版
 
-> **历史发布记录，不是当前推荐安装包。** 当前公开版为 [0.8.7.4 FlatPreviewFix](https://github.com/ZZXYWQ/AnkerMake-PhotoHub/releases/tag/v0.8.7.4-flatpreviewfix-public-beta)，仅适配 Studio 5.1.3 / 编辑器 1.25.04 / Windows 10/11 x64。下文旧版适配和测试结果只属于原版本，不能据此认定可装到新版。
+> **历史发布记录，不是当前推荐安装包。** 当前公开版见[仓库下载说明](../README.md#下载安装)，仅适配 Studio 5.1.3 / 编辑器 1.25.04 / Windows 10/11 x64。下文旧版适配和测试结果只属于原版本，不能据此认定可装到新版。
 
 > 本文记录原始 0.7.0 发布。该历史分支后续发布 [0.7.0 StartupFix2 启动修复公开测试版](https://github.com/ZZXYWQ/AnkerMake-PhotoHub/releases/tag/v0.7.0-startupfix2-public-beta)，功能版本和宿主兼容范围不变。
 

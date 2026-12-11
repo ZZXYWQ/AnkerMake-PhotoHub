@@ -1,4 +1,4 @@
-#ifndef PayloadRoot
+﻿#ifndef PayloadRoot
   #error Supply /DPayloadRoot=...
 #endif
 #ifndef OutputRoot
@@ -10,10 +10,10 @@
  #define ManifestFile "..\manifest.json"
 #endif
 #ifndef ProductRevision
- #define ProductRevision "12"
+ #define ProductRevision "13"
 #endif
 #ifndef BuildLabel
- #define BuildLabel "SmoothFade"
+ #define BuildLabel "Editor12602"
 #endif
 #ifndef OutputBaseName
  #define OutputBaseName "ZZXlab-AnkerMake-PhotoHub-" + ProductVersion + "." + ProductRevision + "-" + BuildLabel + "-Win10-Win11-x64-Setup"
@@ -177,7 +177,7 @@ begin
  end;
  WizardForm.StatusLabel.Caption := '正在检查原版文件、编辑器版本和已有安装记录…';
  if (not Exec(PowerShell, IntegrationArgs('CheckInstall', ExpandConstant('{tmp}')), '', SW_HIDE, ewWaitUntilTerminated, ExitCode)) or (ExitCode <> 0) then
-  Result := '安装检查未通过。请保存并退出 AnkerMake，确认主程序为 5.1.3、编辑器为 1.25.04，然后重试。' + #13#10 +
+  Result := '安装检查未通过。请保存并退出 AnkerMake，确认主程序为 5.1.3、编辑器为 1.26.02，然后重试。' + #13#10 +
    '详细日志：' + ExpandConstant('{localappdata}\ZZXLAB\PhotoHub\setup.log');
 end;
 

@@ -453,9 +453,26 @@ foreach($link in $hostLinkChanges){Write-Output ("Host shortcut: "+$link.path)}
 if($supportChange){Write-Output ("Stable PhotoHub launcher: "+$supportLauncher)}
 if ($DryRun) { exit 0 }
 # Stop only this extension's owned bridge after every plan and backup check succeeds.
+$retiredBridges=@()
+if($Action -eq 'Install'){
+    $versionsDir=Join-Path $env:APPDATA 'eufyMake Studio Profile/cache/offline/web_res/versions'
+    if(Test-Path -LiteralPath $versionsDir){
+        foreach($versionDir in Get-ChildItem -LiteralPath $versionsDir -Directory){
+            if($versionDir.Name -notmatch '^\d+\.\d+\.\d+$'){continue}
+            $web=Join-Path $versionDir.FullName 'web'
+            $recordPath=Join-Path $web '.photocraft-plugin-backup/state.json'
+            if($web -eq $HostRoot -or !(Test-Path -LiteralPath $recordPath)){continue}
+            $record=Get-Content -LiteralPath $recordPath -Raw -Encoding UTF8 | ConvertFrom-Json
+            if($record.supportRoot -ne $SupportRoot){continue}
+            $oldBridge=Join-Path $web 'eufymake-photocraft/bridge.exe'
+            $entry=@($record.files | Where-Object {$_.path.Replace('\','/') -eq 'eufymake-photocraft/bridge.exe'})
+            if($entry.Count -eq 1 -and (Test-Path -LiteralPath $oldBridge) -and (Hash $oldBridge) -eq $entry[0].installedHash){$retiredBridges+=$oldBridge}
+        }
+    }
+}
 $ownedBridge=@(Get-Process -Name 'bridge' -ErrorAction SilentlyContinue | Where-Object {
     $candidate=$null;try{$candidate=$_.Path}catch{}
-    $candidate -and $candidate.StartsWith($HostRoot+'\',[StringComparison]::OrdinalIgnoreCase)
+    $candidate -and ($candidate.StartsWith($HostRoot+'\',[StringComparison]::OrdinalIgnoreCase) -or $candidate -in $retiredBridges)
 })
 foreach($process in $ownedBridge){
     if($process.HasExited){continue}

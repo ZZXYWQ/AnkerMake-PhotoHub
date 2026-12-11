@@ -2,7 +2,7 @@
   "name": "ankermake-photohub",
   "version": "0.8.8",
   "private": true,
-  "description": "AnkerMake PhotoHub 0.8.8 Public Beta - AnkerMake Studio 5.1.3 / editor 1.25.04",
+  "description": "AnkerMake PhotoHub 0.8.8 Public Beta - AnkerMake Studio 5.1.3 / editor 1.26.02",
   "license": "MIT",
   "engines": {
     "node": ">=20"

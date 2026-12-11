@@ -10,13 +10,15 @@
 
 PhotoHub 为 AnkerMake 补充图片编辑、PSD 分层导入、轮廓处理、逐层 CMYK 墨路测试、超长卷材打印和本地 AI 浮雕生成。编辑后继续使用原来的账号、工艺设置与打印流程。
 
-**0.8.8.12 SmoothFade 公开测试版** · AnkerMake Studio **5.1.3** · 编辑器 **1.25.04** · Windows **10/11 x64**
+**0.8.8.13 Editor12602 公开测试版** · AnkerMake Studio **5.1.3** · 编辑器 **1.26.02** · Windows **10/11 x64**
 
-**半透明实物效果仍不理想。** 卷轴已观察到 CMY 和白墨色阶，纯 K 隔离仍待确认。[新版实测结果与旧版缺陷](docs/RELEASE-0.8.8.12.md)
+此版已验证安装、冷启动、菜单和工艺面板。在线编辑器更新了打印模块，逐层墨路、工艺合成、半透明及超长打印尚未完成本版端到端验证。
+
+**以往版本的半透明实物效果仍不理想。** 卷轴已观察到 CMY 和白墨色阶，纯 K 隔离仍待确认。[历史实测结果与旧版缺陷](docs/RELEASE-0.8.8.12.md)
 
 **界面语言：当前插件界面仅提供中文；英文界面计划后续推出，尚无确定时间。GitHub 英文介绍不代表软件已有英文界面。**
 
-[下载安装包](https://github.com/ZZXYWQ/AnkerMake-PhotoHub/releases/tag/v0.8.8.12-smoothfade-public-beta) · [新手安装与升级教程](docs/新手安装与升级教程.md) · [完整功能与验证范围](docs/FEATURES.md)
+[下载安装包](https://github.com/ZZXYWQ/AnkerMake-PhotoHub/releases/tag/v0.8.8.13-editor12602-public-beta) · [新手安装与升级教程](docs/新手安装与升级教程.md) · [完整功能与验证范围](docs/FEATURES.md)
 
 > **所有公开版本都是测试版，可能存在较多 Bug，不保证及时更新和修复。请保留设计备份。测试通过不等于稳定版保证。**
 
@@ -93,9 +95,9 @@ PhotoHub 为 AnkerMake 补充图片编辑、PSD 分层导入、轮廓处理、�
 
 ## 下载安装
 
-下载 [0.8.8.12 Release](https://github.com/ZZXYWQ/AnkerMake-PhotoHub/releases/tag/v0.8.8.12-smoothfade-public-beta) 中的单个 EXE：
+下载 [0.8.8.13 Release](https://github.com/ZZXYWQ/AnkerMake-PhotoHub/releases/tag/v0.8.8.13-editor12602-public-beta) 中的单个 EXE：
 
-`ZZXlab-AnkerMake-PhotoHub-0.8.8.12-SmoothFade-Win10-Win11-x64-Setup.exe`
+`ZZXlab-AnkerMake-PhotoHub-0.8.8.13-Editor12602-Win10-Win11-x64-Setup.exe`
 
 1. 保存设计并完全退出 AnkerMake，已有打印任务结束后再更新。
 2. 首次安装直接运行 EXE；需要全新安装时，先在 Windows“已安装的应用”中卸载 PhotoHub，再运行新 EXE。
@@ -108,9 +110,9 @@ PhotoHub 为 AnkerMake 补充图片编辑、PSD 分层导入、轮廓处理、�
 
 | 项目 | 当前支持范围 |
 | --- | --- |
-| 插件 | PhotoHub 0.8.8.12 公开测试版 |
+| 插件 | PhotoHub 0.8.8.13 公开测试版 |
 | 原版主程序 | AnkerMake Studio 5.1.3，安装时校验文件 |
-| 编辑器 | 1.25.04，适配模块校验 |
+| 编辑器 | 1.26.02，适配模块校验 |
 | Windows | Windows 10 / 11 x64；家庭、专业、企业版使用同一包，未逐一实测所有系统构建 |
 | 其他平台 | 32 位、ARM64、macOS、Linux 及其他宿主/编辑器版本暂不支持 |
 

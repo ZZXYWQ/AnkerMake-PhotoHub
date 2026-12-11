@@ -1,11 +1,11 @@
-ZZXlab · AnkerMake PhotoHub 0.8.8.12 SmoothFade 公开测试版
+ZZXlab · AnkerMake PhotoHub 0.8.8.13 Editor12602 公开测试版
 
-适配：AnkerMake Studio 5.1.3 / 编辑器 1.25.04 / Windows 10、11 x64。
+适配：AnkerMake Studio 5.1.3 / 编辑器 1.26.02 / Windows 10、11 x64。
 当前插件界面仅中文；英文界面计划后续推出，没有确定时间。
 所有公开版本为测试版，可能有较多 Bug，不保证及时更新修复。
 
 当前公开安装包：
-ZZXlab-AnkerMake-PhotoHub-0.8.8.12-SmoothFade-Win10-Win11-x64-Setup.exe
+ZZXlab-AnkerMake-PhotoHub-0.8.8.13-Editor12602-Win10-Win11-x64-Setup.exe
 官方项目：https://github.com/ZZXYWQ/AnkerMake-PhotoHub
 完整功能与验证范围：docs/FEATURES.md；详细安装教程见仓库 docs/新手安装与升级教程.md。
 

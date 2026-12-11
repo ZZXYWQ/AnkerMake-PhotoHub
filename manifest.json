@@ -40,16 +40,16 @@
           "new": ";window.__EPC_HOST=(()=>{const ids=new WeakMap();let seq=0;const manager=()=>{init_ProjectManager();return ProjectManager.getInstance();};return {manager:()=>manager(),nativeImportFile:async file=>{init_offlineUpload();return offlineUpload({isDrop:true,selectFile:[file]});},editor:()=>{const m=manager();return m.getProjectData()?m.canvasEditor:null;},project:()=>{const p=manager().getProjectData();if(!p)return null;let id=p.project_info?.project_id;if(id===undefined||id===null||id===''){if(!ids.has(p))ids.set(p,++seq);id='local-'+ids.get(p);}return String(id)+':canvas:'+String(p.canvasesIndex??0);},dpi:()=>manager().getCanvasDpi(),loading:()=>{const m=manager();return !!(m.isLoadingProject||m._isLoadFirstInProgress||m.localProjectLoadFailed||m.projectLoadFailed);},original:async obj=>await loadOriginalElement(obj)};})();bootstrap()})();"
         }
       ],
-      "sha256": "84aa4a85cb36a987c38a1c76b5fb1b00a0201ce467ec7692555f479de3e2ab49"
+      "sha256": "1c3b1d7e99da0e55c1b4b0d30195303cfc917255931a90a0a25c2a94a1207d9c"
     }
   ],
   "version": "0.8.8",
-  "buildVersion": "0.8.8.12",
-  "buildLabel": "SmoothFade",
+  "buildVersion": "0.8.8.13",
+  "buildLabel": "Editor12602",
   "localInkExportProtocol": 1,
   "localInkExportExperimental": true,
   "productionInkRatiosVerified": false,
-  "hostEditorVersion": "1.25.04",
+  "hostEditorVersion": "1.26.02",
   "entryScript": "main.editor.js",
   "indexPath": "index.html",
   "nativeInjection": false,

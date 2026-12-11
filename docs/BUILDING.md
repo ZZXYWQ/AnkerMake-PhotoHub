@@ -1,6 +1,6 @@
 # 从源码构建 Windows 安装包
 
-公开安装包为 **AnkerMake PhotoHub 0.8.8.12 SmoothFade**。产品构建号取自 `manifest.json` 的 `buildVersion`，名称取自 `buildLabel`。桥接组件和安装包使用各自的版本号。
+公开安装包为 **AnkerMake PhotoHub 0.8.8.13 Editor12602**。产品构建号取自 `manifest.json` 的 `buildVersion`，名称取自 `buildLabel`。桥接组件和安装包使用各自的版本号。
 
 构建工具：Windows x64、PowerShell、Node.js 20+、Python 3.12 x64、Zig 0.17.0 和 Inno Setup 6.7.4。安装用户无需这些开发工具。
 
@@ -14,10 +14,10 @@ $env:PH_STROKE_MODEL_ROOT = 'D:/PhotoHub-build/models/strokes'
 .\scripts\Build-Release.ps1 -WorkRoot D:/PhotoHub-build/work -OutputRoot D:/PhotoHub-build/output
 ```
 
-脚本创建隔离 Python 环境，安装 requirements-build.txt，执行 npm 锁文件安装、网页和原生 DLL 构建、PyInstaller 打包与 Inno Setup 安装器构建。当前生成 `ZZXlab-AnkerMake-PhotoHub-0.8.8.12-SmoothFade-Win10-Win11-x64-Setup.exe` 及 SHA256。若已备妥完整载荷，可直接运行 `installer/Build-Setup.ps1 -PayloadRoot <载荷目录>`。指定 `-Manifest <清单路径>` 时，脚本校验该文件并将它以 `manifest.json` 装入产品。
+脚本创建隔离 Python 环境，安装 requirements-build.txt，执行 npm 锁文件安装、网页和原生 DLL 构建、PyInstaller 打包与 Inno Setup 安装器构建。当前生成 `ZZXlab-AnkerMake-PhotoHub-0.8.8.13-Editor12602-Win10-Win11-x64-Setup.exe` 及 SHA256。若已备妥完整载荷，可直接运行 `installer/Build-Setup.ps1 -PayloadRoot <载荷目录>`。指定 `-Manifest <清单路径>` 时，脚本校验该文件并将它以 `manifest.json` 装入产品。
 
 installer/Test-Package.ps1 检查包结构及模型哈希；installer/Test-WizardInstaller.ps1 通过真实 EXE 在隔离夹具中验证安装、文件一致性、快捷方式、卸载注册及原版恢复。需在未安装正式产品时运行隔离测试，避免影响同一 AppId 的卸载注册。
 
 构建产物不保证字节复现（时间戳、打包器和工具版本会影响文件），但源码、依赖版本、载荷与 SHA256 可核对。
 
-不要将原版 DLL、ICC、账号配置、用户设计或原图复制进公开源码。当前适配宿主为 5.1.3、编辑器 1.25.04；Windows 10/11 x64 系统支持范围不代表所有编辑器版本兼容。修改版本字符串不能替代实际适配验证。
+不要将原版 DLL、ICC、账号配置、用户设计或原图复制进公开源码。当前适配宿主为 5.1.3、编辑器 1.26.02；Windows 10/11 x64 系统支持范围不代表所有编辑器版本兼容。修改版本字符串不能替代实际适配验证。

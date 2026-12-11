@@ -8,7 +8,9 @@
 
 PhotoHub is an unofficial Windows plugin. It adds image editing, layered PSD import, contour tools, per-layer ink-channel testing, oversized-image printing optimizations, and local AI relief or stroke-texture generation while retaining the host's account and printing workflow.
 
-**Current public installer: 0.8.8.12 SmoothFade Public Beta** (feature version 0.8.8). Requires **AnkerMake Studio 5.1.3 / editor 1.25.04 / Windows 10 or 11 x64**. Other host/editor versions, ARM64 and 32-bit Windows are unsupported. Not every Windows build has been tested.
+**Current public installer: 0.8.8.13 Editor12602 Public Beta** (feature version 0.8.8). Requires **AnkerMake Studio 5.1.3 / editor 1.26.02 / Windows 10 or 11 x64**. Other host/editor versions, ARM64 and 32-bit Windows are unsupported. Not every Windows build has been tested.
+
+Installation, cold start, menus and the process panel were verified. The online print modules have changed. Per-layer ink, process composition, semi-transparency and oversized printing still require end-to-end validation on this editor.
 
 **Semi-transparency is still experimental.** Physical roll samples showed CMY and white steps. Pure K isolation remains unconfirmed. [Test results and earlier bugs](docs/RELEASE-0.8.8.12.md#english-test-results)
 
@@ -43,9 +45,9 @@ The tiled flat preview is improved but is still bounded by graphics memory and i
 
 ## Download, install and update
 
-Download the single EXE from the [0.8.8.12 public beta release](https://github.com/ZZXYWQ/AnkerMake-PhotoHub/releases/tag/v0.8.8.12-smoothfade-public-beta):
+Download the single EXE from the [0.8.8.13 public beta release](https://github.com/ZZXYWQ/AnkerMake-PhotoHub/releases/tag/v0.8.8.13-editor12602-public-beta):
 
-`ZZXlab-AnkerMake-PhotoHub-0.8.8.12-SmoothFade-Win10-Win11-x64-Setup.exe`
+`ZZXlab-AnkerMake-PhotoHub-0.8.8.13-Editor12602-Win10-Win11-x64-Setup.exe`
 
 1. Obtain the UV edition of Studio from the [official download page](https://www.eufymake.com/eufymake-studio). Check the installed Studio and editor versions against the requirements above; the official download may change over time. Do not force an unsupported version.
 2. Wait for printing to finish, save the design, make a backup, and fully exit Studio.

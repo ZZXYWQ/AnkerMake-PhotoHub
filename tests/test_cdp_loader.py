@@ -65,6 +65,12 @@ class LoaderTests(unittest.TestCase):
         for url in ('https://makeitreal-beta.eufymake.com/loginvms', 'https://makeitreal-beta.eufymake.com.evil.example/editor', 'https://makeitreal-beta.eufymake.com:444/editor', 'http://makeitreal-beta.eufymake.com/editor', 'file:///tmp/editor', 'https://user@makeitreal-beta.eufymake.com/editor'):
             self.assertFalse(loader.allowed_editor(url))
 
+    def test_editor_backend_config(self):
+        expression = loader.bootstrap(dict(CONFIG, inkBackend='editor', dataRoot='private-path'))
+        self.assertIn('"inkBackend":"editor"', expression)
+        self.assertNotIn('private-path', expression)
+        self.assertNotIn('inkBackend', loader.bootstrap(CONFIG))
+
     def test_fixed_bootstrap_and_protocol(self):
         expression = loader.bootstrap(CONFIG)
         self.assertIn('window.__EPC_CONFIG', expression)

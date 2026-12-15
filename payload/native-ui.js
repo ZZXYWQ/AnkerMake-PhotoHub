@@ -1,7 +1,126 @@
 /* Native-styled menus; all tools operate on the existing host canvas. */
 (() => {
  'use strict';
- const MENUS=[['文件',[['new-form','新建空白图片…'],['psd-form','导入 PSD（保留图层）…']]],['图像',[['color-split-form','色块拆分为图层…'],['layer-form','可编辑图层调整与效果…'],['mask-brush','蒙版画笔（显示）'],['mask-eraser','蒙版橡皮（隐藏）'],['brush','像素画笔'],['clone','仿制图章（Alt 取样）'],['heal','取样修复（Alt 取样）'],['gradient','双色线性渐变'],['eraser','像素橡皮（透明擦除）'],['eyedropper','吸管'],['fill','连续同色填充'],['adjust-form','亮度／对比度／饱和度…'],['levels-form','色阶…'],['curves-form','曲线（五点）…'],['grayscale','灰度'],['invert','反相']]],['选区',[['wand','魔术棒'],['select-rect','矩形像素选区'],['select-ellipse','椭圆像素选区'],['lasso','自由套索'],['selection-all','像素全选'],['selection-none','取消像素选区'],['selection-invert','反选像素'],['feather-form','羽化选区…'],['selection-fill','填充选区'],['selection-delete','删除选区像素'],['selection-cutout','按选区抠图'],['raster-undo','撤销本次像素操作'],['raster-redo','重做本次像素操作']]],['滤镜',[['blur-form','高斯模糊…'],['sharpen','锐化']]],['轮廓',[['contour-form','高级轮廓识别…'],['contour-edit','编辑轮廓节点'],['contour-new','绘制轮廓'],['rect','矩形轮廓'],['ellipse','椭圆轮廓'],['simplify','简化轮廓'],['smooth','平滑轮廓'],['delete-node','删除选中节点']]],['窗口',[['tools','PhotoHub 工具']]],['帮助',[['help','功能与操作说明']]]];
+function mountCalibration(panel) {
+  panel.innerHTML = `
+    <label>平台 <select id="plate"><option value="large">大板</option><option value="mini">迷你小板</option></select></label>
+    <p>输入实际标定区域尺寸，单位 mm。使用白色样片，按原尺寸打印点阵，关闭缩放和镜像。</p>
+    <label>宽 <input id="cw" type="number" min="30" max="600" style="width:75px"></label>
+    <label>高 <input id="ch" type="number" min="30" max="600" style="width:75px"></label>
+    <p><button id="target">下载 9 × 7 点阵 PNG</button></p>
+    <p>将相机照片正向裁到标定区域四边，保留全部黑点。检测后可校正相同机位、高度和裁切的照片。只校正点阵内部。</p>
+    <input id="photo" type="file" accept="image/png,image/jpeg" style="max-width:100%">
+    <p><button id="detect">自动检测并保存</button> <button id="warp">校正并下载照片</button></p>
+    <output role="status"></output><canvas style="width:100%;height:auto"></canvas>`;
+  const find = selector => panel.querySelector(selector);
+  const preview = find('canvas'), ctx = preview.getContext('2d',{willReadFrequently:true});
+  const report = message => {find('output').textContent=message;};
+  const key = () => 'PhotoHub.calibration.v1.'+find('#plate').value;
+  const saved = () => JSON.parse(localStorage.getItem(key())||'null');
+  function restore(){
+    const model=saved();
+    find('#cw').value=model?.width||'';
+    find('#ch').value=model?.height||'';
+    find('#photo').value='';
+    preview.width=1;
+    report(model?model.summary:'此平台尚未校准');
+  }
+  find('#plate').onchange=restore;
+  restore();
+  function download(name){
+    const link=document.createElement('a');
+    link.download=name+'.png';
+    link.href=preview.toDataURL();
+    link.click();
+  }
+  function position(col,row,w,h){return [(col+0.5)*w/9,(row+0.5)*h/7];}
+  function detect(pixels,w,h,width,height){
+    const grid=[];
+    for(let row=0;row<7;row++){
+      for(let col=0;col<9;col++){
+        const [cx,cy]=position(col,row,w,h);
+        const radius=Math.min(w/9,h/7)*0.42;
+        let count=0,sx=0,sy=0;
+        for(let y=Math.ceil(cy-radius);y<cy+radius;y++){
+          for(let x=Math.ceil(cx-radius);x<cx+radius;x++){
+            const i=(y*w+x)*4;
+            if(pixels[i+3]>200&&pixels[i]+pixels[i+1]+pixels[i+2]<345){
+              count++;sx+=x+0.5;sy+=y+0.5;
+            }
+          }
+        }
+        const area=Math.PI*(Math.min(width/9,height/7)*0.11)**2*w*h/(width*height);
+        if(count<area*0.4||count>area*1.9)throw Error('第 '+(row+1)+' 行第 '+(col+1)+' 点异常，请检查裁切、阴影或反光');
+        grid.push([sx/count/w,sy/count/h]);
+      }
+    }
+    return grid;
+  }
+  // Even nodes fit the inverse map. Odd nodes independently measure residual error.
+  function sample(grid,x,y){
+    const u=(x*9-0.5)/2,v=(y*7-0.5)/2;
+    const i=Math.min(3,Math.floor(u)),j=Math.min(2,Math.floor(v));
+    const k=j*18+i*2,dx=u-i,dy=v-j;
+    return [0,1].map(axis=>(1-dy)*((1-dx)*grid[k][axis]+dx*grid[k+2][axis])
+      +dy*((1-dx)*grid[k+18][axis]+dx*grid[k+20][axis]));
+  }
+  async function run(action){
+    const width=Number(find('#cw').value),height=Number(find('#ch').value);
+    if(![width,height].every(v=>v>=30&&v<=600))throw Error('请输入 30–600 mm 范围内的宽和高');
+    const label=find('#plate').value+'-'+width+'x'+height+'mm';
+    if(action==='target'){
+      preview.width=Math.round(width*8);preview.height=Math.round(height*8);
+      ctx.fillStyle='white';ctx.fillRect(0,0,preview.width,preview.height);ctx.fillStyle='black';
+      for(let n=0;n<63;n++){
+        ctx.beginPath();
+        ctx.arc(...position(n%9,Math.floor(n/9),preview.width,preview.height),Math.min(width/9,height/7)*0.88,0,2*Math.PI);
+        ctx.fill();
+      }
+      download(label);report('请在画布设置 '+width+' × '+height+' mm');return;
+    }
+    const file=find('#photo').files[0];
+    if(!file)throw Error('请选择相机照片');
+    const plate=key();
+    const image=await createImageBitmap(file);
+    const w=image.width,h=image.height;
+    if(plate!==key()||w*h>16000000||Math.min(w,h)<300||Math.abs(w*height/h/width-1)>0.05){
+      image.close();throw Error('请核对平台尺寸和裁切，照片短边至少 300 像素，最多 1600 万像素');
+    }
+    preview.width=w;preview.height=h;ctx.drawImage(image,0,0);image.close();
+    const pixels=ctx.getImageData(0,0,w,h).data;
+    if(action==='detect'){
+      const grid=detect(pixels,w,h,width,height);
+      let before=0,after=0,max=0;
+      grid.forEach(([x,y],n)=>{
+        const col=n%9,row=Math.floor(n/9);
+        if(!(col%2||row%2))return;
+        const [u,v]=position(col,row,1,1),[px,py]=sample(grid,u,v);
+        const error=Math.hypot((px-x)*width,(py-y)*height);
+        before+=Math.hypot((u-x)*width,(v-y)*height);after+=error;max=Math.max(max,error);
+      });
+      const summary='43 个独立检查点平均偏差 '+(before/43).toFixed(3)+' → '+(after/43).toFixed(3)+' mm，最大残差 '+max.toFixed(3)+' mm';
+      if((after-before)/43>Math.max(width/w,height/h)*0.5||max>1)throw Error(summary+'，校正未通过，保留原记录');
+      localStorage.setItem(plate,JSON.stringify({width,height,w,h,grid,summary}));
+      report(summary);return;
+    }
+    const model=saved();
+    if(!model||model.width!==width||model.height!==height||model.w!==w||model.h!==h)throw Error('请先用相同尺寸和分辨率校准此板');
+    const output=ctx.createImageData(w,h);
+    for(let y=Math.ceil(h/14);y<h-h/14-1;y++){
+      for(let x=Math.ceil(w/18);x<w-w/18-1;x++){
+        const [u,v]=sample(model.grid,(x+0.5)/w,(y+0.5)/h);
+        const src=(Math.floor(v*h)*w+Math.floor(u*w))*4;
+        output.data.set(pixels.subarray(src,src+4),(y*w+x)*4);
+      }
+    }
+    ctx.putImageData(output,0,0);download(label+'-corrected');report('已校正点阵内部，未覆盖的边缘为透明');
+  }
+  for(const action of ['target','detect','warp']){
+    find('#'+action).onclick=()=>run(action).catch(error=>report(error.message));
+  }
+}
+
+ const MENUS=[['文件',[['new-form','新建空白图片…'],['psd-form','导入 PSD（保留图层）…']]],['图像',[['color-split-form','色块拆分为图层…'],['layer-form','可编辑图层调整与效果…'],['mask-brush','蒙版画笔（显示）'],['mask-eraser','蒙版橡皮（隐藏）'],['brush','像素画笔'],['clone','仿制图章（Alt 取样）'],['heal','取样修复（Alt 取样）'],['gradient','双色线性渐变'],['eraser','像素橡皮（透明擦除）'],['eyedropper','吸管'],['fill','连续同色填充'],['adjust-form','亮度／对比度／饱和度…'],['levels-form','色阶…'],['curves-form','曲线（五点）…'],['grayscale','灰度'],['invert','反相']]],['选区',[['wand','魔术棒'],['select-rect','矩形像素选区'],['select-ellipse','椭圆像素选区'],['lasso','自由套索'],['selection-all','像素全选'],['selection-none','取消像素选区'],['selection-invert','反选像素'],['feather-form','羽化选区…'],['selection-fill','填充选区'],['selection-delete','删除选区像素'],['selection-cutout','按选区抠图'],['raster-undo','撤销本次像素操作'],['raster-redo','重做本次像素操作']]],['滤镜',[['blur-form','高斯模糊…'],['sharpen','锐化']]],['轮廓',[['contour-form','高级轮廓识别…'],['contour-edit','编辑轮廓节点'],['contour-new','绘制轮廓'],['rect','矩形轮廓'],['ellipse','椭圆轮廓'],['simplify','简化轮廓'],['smooth','平滑轮廓'],['delete-node','删除选中节点']]],['窗口',[['tools','PhotoHub 工具'],['calibrate-form','相机校准…']]],['帮助',[['help','功能与操作说明']]]];
  const TOOLS=[['wand','✧','魔术棒'],['select-rect','▭','矩形像素选区'],['select-ellipse','⬭','椭圆像素选区'],['lasso','⌁','自由套索'],['clone','▥','仿制图章'],['heal','✚','取样修复'],['gradient','◩','双色渐变'],['brush','✎','像素画笔'],['eraser','▱','像素橡皮'],['eyedropper','⌖','吸管'],['fill','▣','连续同色填充'],['adjust-form','◐','亮度／对比度／饱和度'],['contour-new','⌁','绘制轮廓'],['contour-edit','◇','编辑轮廓节点'],['contour-form','◌','高级轮廓识别'],['rect','□','矩形轮廓'],['ellipse','○','椭圆轮廓'],['simplify','⌁','简化轮廓'],['smooth','∿','平滑轮廓'],['delete-node','−','删除选中节点']];
  MENUS[0][1].push(['local-ink-form','本机 CMYK 测试与导出（实验）…']);
  MENUS[0][1].push(['export-plates','导出当前设计的五路墨版…']);
@@ -35,7 +154,7 @@
    side.hidden=false;const r=sideButton?.getBoundingClientRect();side.style.left=(r?.right||64)+'px';
    side.innerHTML='<div data-ph-panel-header style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><span>PhotoHub</span><button data-close>×</button></div>';
    const content=document.createElement('div');side.append(content);side.querySelector('[data-ph-panel-header]>span').textContent=({'tools':'PhotoHub 工具','help':'操作说明','color-split-form':'色块拆分','layer-form':'图层调整','new-form':'新建图片','psd-form':'导入 PSD','contour-form':'轮廓识别','adjust-form':'图像调整','blur-form':'高斯模糊','levels-form':'色阶','curves-form':'曲线','feather-form':'选区羽化'})[kind]||'PhotoHub';
-   if(kind==='local-ink-form'){
+   if(kind==='calibrate-form'){side.querySelector('[data-ph-panel-header]>span').textContent='相机校准';mountCalibration(content);}else if(kind==='local-ink-form'){
     side.querySelector('[data-ph-panel-header]>span').textContent='本机 CMYK 测试（实验）';
     const tool=window.__EPC_APP?.localInkExport;
     if(tool)sideCleanup=tool.mount(content);else content.textContent='本机分色组件尚未就绪，请完成安装并重启。';

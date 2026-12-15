@@ -7,12 +7,13 @@
   window.__EPC_DISCOVERY = true;
   const runtime = window.__EPC_RUNTIME = {editor: null, project: null, fiber: null};
   let attempts = 0, lastSignature = '', loadingScripts = false, discoveringManager = false, managerVerified = false;
-  // The 1.25 editor keeps its ProjectManager in a module singleton instead of
+  // The 1.25 and 1.26 editors keep ProjectManager in a module singleton instead of
   // exposing the editor/project pair directly in React hooks. Only import a
   // module whose bytes and public singleton export have been verified.
   const managerModules = [
     {name: 'cavasUtil-ByCG8TNr.js', hash: 'e8476b5f1cbe1de5d8da12d173f672ce6e43db6f5dccc32c5769089c1c05412e', key: 'Y'},
-    {name: 'cavasUtil-DzECpb2u.js', hash: 'fdff30808854689ccf03fe47872d45a1081806633fead8f8f765e66db6fe9007', key: 'Y'}
+    {name: 'cavasUtil-DzECpb2u.js', hash: 'fdff30808854689ccf03fe47872d45a1081806633fead8f8f765e66db6fe9007', key: 'Y'},
+    {name: 'cavasUtil-CTx3WU6G.js', hash: 'd0cd041544b4af0db707568cc5ff872f721ead2effb88a3f055a545a1d178cec', key: 'Y'}
   ];
   function validEditor(editor) {
     const canvas = editor?.canvas, upper = canvas?.upperCanvasEl, lower = canvas?.lowerCanvasEl;

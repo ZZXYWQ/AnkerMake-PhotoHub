@@ -413,6 +413,6 @@
       if (color) color.canvas.width = color.canvas.height = 0;
     }
   }
-  window.EPCRollContone = {apply, render, backedWhite, translucent, layerPassTag, sampleTranslucent, prepareTranslucent, prepareDtf:prepareTranslucent, remember,
+  window.EPCRollContone = {apply, render, calibrated:(lane,tone)=>tables[lane].subarray(tone*3,tone*3+3), backedWhite, translucent, layerPassTag, sampleTranslucent, prepareTranslucent, prepareDtf:prepareTranslucent, remember,
     expected:layer=>expectedMedia.get(layer)};
 })();

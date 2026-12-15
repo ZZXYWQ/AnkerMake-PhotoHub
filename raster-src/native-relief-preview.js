@@ -2,6 +2,11 @@
 (()=>{'use strict';
 let installed=false,checking=null;
 const stats={resized:0,last:null,legacyResized:0,legacyLast:null};
+// The 1.26 engine moved DataTexture to L. Its I export is a different class.
+const engines=[
+ {name:'3d-engine-core-CWixaQtn.js',hash:'398f5c409fde21947bc048add6850d69f5c63a7f03562a742e6b9de46a000b18',texture:'I'},
+ {name:'3d-engine-core-DrGvb1w7.js',hash:'ea84c3195f14e5617a07e5bcab3f84034fcdc588853ea1cff98d30e92a803971',texture:'L'}
+];
 // Preparing the native preview is asynchronous. Editing layout remains present
 // during preparation; incidental class changes must not cancel that request.
 let enteredPreview=false;
@@ -57,11 +62,21 @@ function limit(){
 async function install(){
  if(installed)return true;if(checking)return checking;
  checking=(async()=>{
-  const url=performance.getEntriesByType('resource').map(e=>e.name).find(u=>{try{return new URL(u).origin===location.origin&&new URL(u).pathname.endsWith('/3d-engine-core-CWixaQtn.js');}catch{return false;}});
-  if(!url)throw Error('原版三维预览模块尚未加载');const response=await fetch(url,{cache:'force-cache'});if(!response.ok)throw Error('三维预览模块读取失败');
+  const matches=new Map();
+  for(const entry of performance.getEntriesByType('resource')){
+   let url;try{url=new URL(entry.name);}catch{continue;}
+   if(url.origin!==location.origin)continue;
+   const profile=engines.find(item=>url.pathname.endsWith('/'+item.name));
+   if(profile)matches.set(url.href,profile);
+  }
+  if(!matches.size)throw Error('原版三维预览模块尚未加载或版本未验证');
+  if(matches.size!==1)throw Error('三维预览模块版本冲突，请重新打开编辑器');
+  const [[url,profile]]=matches;
+  const response=await fetch(url,{cache:'force-cache'});if(!response.ok)throw Error('三维预览模块读取失败');
   const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',await response.arrayBuffer()))].map(b=>b.toString(16).padStart(2,'0')).join('');
-  if(hash!=='398f5c409fde21947bc048add6850d69f5c63a7f03562a742e6b9de46a000b18')throw Error('三维预览模块版本未验证');
-  const module=await import(url);module.c();const prototype=module.I?.prototype;if(!prototype)throw Error('三维高度纹理接口不匹配');
+  if(hash!==profile.hash)throw Error('三维预览模块版本未验证');
+  const module=await import(url);if(typeof module.c!=='function')throw Error('三维预览初始化接口不匹配');
+  module.c();const prototype=module[profile.texture]?.prototype;if(!prototype)throw Error('三维高度纹理接口不匹配');
   if(prototype.__photoHubBoundedPreview){installed=true;return true;}
   let parent=Object.getPrototypeOf(prototype),descriptor;while(parent&&!descriptor){descriptor=Object.getOwnPropertyDescriptor(parent,'image');parent=Object.getPrototypeOf(parent);}
   if(!descriptor?.get||!descriptor?.set)throw Error('三维纹理属性接口不匹配');

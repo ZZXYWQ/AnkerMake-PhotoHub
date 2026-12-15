@@ -16,3 +16,49 @@ for(const width of [100,300,678]){const full={width:1924,height:51160},r=scene.g
 const method=scene.getTextureGeometry;p.installScene(scene);assert.equal(scene.getTextureGeometry,method,'no stacked preview wrappers');
 const small={width:12,height:24};assert.equal(scene.getTextureGeometry(small,{sizeWidth:300}).height,72,'ordinary preview quality is preserved');
 (async()=>{await assert.rejects(()=>p.install(),/尚未加载/);assert.equal(p.installed,false);console.log('PASS bounded GPU preview preserves full printer raster and rejects unavailable module');})().catch(e=>{console.error(e);process.exitCode=1;});
+
+// Test real file digests when supplied, using substitute texture classes only.
+const {createHash}=require('node:crypto'),path=require('node:path');
+const origin='https://fixture.invalid';
+const profiles=[['3d-engine-core-CWixaQtn.js','I'],['3d-engine-core-DrGvb1w7.js','L']];
+function fixture(names,bytes,key){
+ const window={},imports=[];
+ class Texture {get image(){return this.value;}set image(v){this.value=v;}}
+ class DataTexture extends Texture {}
+ class OtherTexture extends Texture {}
+ const engine={c(){},I:OtherTexture,L:OtherTexture,[key]:DataTexture};
+ const entries=names.map(name=>({name:origin+'/assets/'+name}));
+ vm.runInNewContext(source.replace('await import(url)','await resolveModule(url)'),{
+  window,URL,location:{origin},performance:{getEntriesByType:()=>entries},
+  document:{querySelectorAll:()=>[]},
+  crypto:{subtle:{digest:async(_,raw)=>createHash('sha256').update(raw).digest()}},
+  fetch:async()=>({ok:true,arrayBuffer:async()=>bytes}),
+  resolveModule:async url=>{imports.push(url);return engine;}
+ });
+ return {preview:window.EPCReliefPreview,DataTexture,OtherTexture,imports};
+}
+(async()=>{
+ const conflict=fixture(profiles.map(profile=>profile[0]));
+ await assert.rejects(()=>conflict.preview.install(),/冲突/);
+ assert.equal(conflict.imports.length,0);
+ for(const [file,key] of profiles){
+  const invalid=fixture([file],Buffer.from('wrong bytes'),key);
+  await assert.rejects(()=>invalid.preview.install(),/未验证/);
+  assert.equal(invalid.imports.length,0);
+  const folder=process.env.PH_NATIVE_ASSET_FIXTURE;
+  if(!folder||!fs.existsSync(path.join(folder,file)))continue;
+  const bytes=fs.readFileSync(path.join(folder,file)),text=bytes.toString();
+  assert.match(text,/lu=class extends [\w$]+\{constructor\([^}]+this.isDataTexture=!0/);
+  assert.ok(text.slice(text.lastIndexOf('export{')).includes('lu as '+key+','));
+  const {preview,DataTexture,OtherTexture,imports}=fixture([file,file],bytes,key);
+  assert.equal(await preview.install(),true);
+  const full={width:1,height:8192,data:new Uint8Array(8192)};
+  const target=new DataTexture(),other=new OtherTexture();
+  target.image=full;other.image=full;
+  assert.equal(target.image.height,4096);
+  assert.equal(other.image.height,8192);
+  assert.equal(full.height,8192);
+  assert.equal(imports.length,1);
+  console.log('PASS pinned preview engine and texture export',file,key);
+ }
+})().catch(error=>{console.error(error);process.exitCode=1;});

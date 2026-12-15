@@ -20,6 +20,12 @@ PROFILES = [
      'raster': 'cavasUtil-DzECpb2u.js',
      'raster_sha': 'fdff30808854689ccf03fe47872d45a1081806633fead8f8f765e66db6fe9007',
      'scale': 'Y', 'manager': 'si', 'scene': 'JA', 'engine': 'lo'},
+    {'editor': '2d-editor-J1QUnOzQ.js',
+     'editor_sha': '5d6bb435e5a6172c45c21a52ee41114178f5e30750d64ad221f9340e60c22a67',
+     'raster': 'cavasUtil-CTx3WU6G.js',
+     'raster_sha': 'd0cd041544b4af0db707568cc5ff872f721ead2effb88a3f055a545a1d178cec',
+     'scale': 'Y', 'manager': 'di', 'scene': 'eA', 'engine': 'co',
+     'sizing': ('ee', 'C.format_size_w', 'h', 'v')},
 ]
 
 
@@ -33,10 +39,12 @@ def bounded_raster_method(source, profile):
     start = source.index(head)
     end = source.index(tail, start)
     method = source[start:end].replace(head, 'async function(', 1)
-    anchor = 'var T=' + profile['scale'] + '.scaleToWidth(S.format_size_w,m,_);'
+    result, width, height, quality = profile.get('sizing', ('T', 'S.format_size_w', 'm', '_'))
+    anchor = f"var {result}={profile['scale']}.scaleToWidth({width},{height},{quality});"
     if method.count(anchor) != 1:
         raise ValueError('Preview raster sizing anchor mismatch')
-    return method.replace(anchor, '_=Math.min(_,4096*25.4/Math.max(S.format_size_w,m));' + anchor)
+    bound = f'{quality}=Math.min({quality},4096*25.4/Math.max({width},{height}));'
+    return method.replace(anchor, bound + anchor)
 
 
 def prepare_preview(page_url):

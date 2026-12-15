@@ -1,11 +1,15 @@
-/* AnkerMake PhotoHub 0.8.5 Public Beta. Host 5.1.3 / editor 1.25.04; older releases are unsupported. */
+/* PhotoHub 0.8.8.15. Verified editor modules only. */
 /* Version-checked adapters for the installed online editor. Original source stays on its server. */
 (()=>{
 const profiles=[
  {print:'PrintFileLayerManager-emMpUQft.js',gray:'printCanvasUtil-BGHFT_Zz.js',packet:'src-CeiAY1Ls.js'},
- {print:'PrintFileLayerManager-CxXRHlrQ.js',gray:'printCanvasUtil-BJGZdxl9.js',packet:'src-OddYZXyi.js'}
+ {print:'PrintFileLayerManager-CxXRHlrQ.js',gray:'printCanvasUtil-BJGZdxl9.js',packet:'src-OddYZXyi.js'},
+ {print:'PrintFileLayerManager-BSYwaey3.js',gray:'printCanvasUtil-DCnatMjR.js',packet:'src-DUDi_LrV.js'}
 ];
 const expected={
+ 'src-DUDi_LrV.js':'31e975beaa10040e87ef3299f120712c5f9d2cd0605a86b9a49d63cd3fbea11c',
+ 'printCanvasUtil-DCnatMjR.js':'64295f83f8d41ec6297f5cbd8cf95abccc81e1821ad724d91799808281330669',
+ 'PrintFileLayerManager-BSYwaey3.js':'ac1bd048a8881969fc677846a83ff8087be010b00c192a7224b8a5ce5e1d46b7',
  'PrintFileLayerManager-emMpUQft.js':'602185844d03d385f6009735631245983fd39ced6949e0cf57679cc88eeb77e4',
  'printCanvasUtil-BGHFT_Zz.js':'c9eff7b02a982f4d6775a25258b18823184b701d72d31db65f6c16c2e2aac63c',
  'src-CeiAY1Ls.js':'fe3d1aa08e10473756c2b7171f346dd4cb39f9b6216ae4f9d7b619ad90eab7eb',
@@ -28,7 +32,7 @@ const patches={
  // Read the dimensions of the exact PNG bytes already written into the TAR.
  // Validate segment rasters without rewriting whole-job device geometry.
  // A desktop RIP fixture does not establish the device protocol contract.
- ['C.print_file=d;let E=``;','C.print_file=d;await window.EPCRollContone.prepareTranslucent(n,i,T);let epcPacketImages=[],E=``;'],
+ ['C.print_file=d;let E=``;','C.print_file=d;await window.__EPC_LAYER_INK?.checkPacket?.(n,i,T);await window.EPCRollContone.prepareTranslucent(n,i,T);let epcPacketImages=[],E=``;'],
  ['if(w.append(r,o),C.dataUrl_fileSize=o.length/1024','if(w.append(r,o),T&&window.__EPC_PRINT_PIPELINE?.mode===`optimized`&&epcPacketImages.push(window.EPCRollPacket.imageSize(o)),C.dataUrl_fileSize=o.length/1024'],
  ['let D=JSON.parse(JSON.stringify(i));D.printLayerData.forEach','let D=JSON.parse(JSON.stringify(i));if(T&&window.__EPC_PRINT_PIPELINE?.mode===`optimized`){if(!window.EPCRollPacket)throw Error(`卷材分段几何保护尚未加载，未生成打印包`);D=window.EPCRollPacket.normalize(D,epcPacketImages,{roll:true,mode:`optimized`});}D.printLayerData.forEach']
  ],
@@ -48,6 +52,21 @@ const patches={
 patches[profiles[1].print]=patches[profiles[0].print];
 patches[profiles[1].gray]=patches[profiles[0].gray];
 patches[profiles[1].packet]=patches[profiles[0].packet];
+// Map only reviewed literals in our adapter templates. Vendor code is matched exactly.
+function adaptTemplates(kind, pairs) {
+ return patches[profiles[0][kind]].map(row => row.map(text => {
+  for (const [from, to] of pairs) text = text.replaceAll(from, to);
+  return text;
+ }));
+}
+patches[profiles[2].print]=adaptTemplates('print', [['?ee:y','?O:y'],['height-u,ee','height-u,O']]);
+patches[profiles[2].gray]=adaptTemplates('gray', [
+ ['(r,w,','(r,C,'],['own(w,','own(C,'],['(e,w)','(e,C)'],['erase(w,','erase(C,'],['O,w,T,E,D','O,C,w,E,D']
+]);
+patches[profiles[2].packet]=adaptTemplates('packet', [
+ ['K(t.dataMaskUrl)','J(t.dataMaskUrl)'],['roll:T','roll:w'],['),T&&','),w&&'],['if(T&&','if(w&&'],
+ ['C.print_file','S.print_file'],['n,i,T)','n,i,w)'],['w.append','C.append'],['C.dataUrl_fileSize','S.dataUrl_fileSize']
+]);
 const moduleCache=new Map();
 function compile(name,source,url){
  let code=source;
@@ -57,23 +76,39 @@ function compile(name,source,url){
   if(code.split(probeCatch).length!==2)throw Error('原版打印尺寸错误接口校验失败');
   code=code.replace(probeCatch,'catch(e){if(e?.photoHubPrintPipeline)throw e;return p.errorPc(`====checkColorRender: error detecting pixel====`,e),');
 
-  const records=/await F\.contourClipPathRenderCp\((\w+),(\w+),K\)/g;if([...code.matchAll(records)].length!==10)throw Error('原版墨路绘制顺序接口校验失败');code=code.replace(records,(s,o,ctx)=>'(await window.EPCRollPacket.render('+o+','+ctx+',K,()=>F.contourClipPathRenderCp('+o+','+ctx+',K)),window.__EPC_LAYER_INK?.record(K,'+o+'))');
+  const current=name===profiles[2].print;
+  const records=current?/await P\.contourClipPathRenderCp\((\w+),(\w+),J\)/g:/await F\.contourClipPathRenderCp\((\w+),(\w+),K\)/g;
+  const canvas=current?'J':'K';
+  if([...code.matchAll(records)].length!==10)throw Error('原版墨路绘制顺序接口校验失败');
+  code=code.replace(records,(call,obj,ctx)=>'(await window.EPCRollPacket.render('+obj+','+ctx+','+canvas+',()=>'+call.slice(6)+'),window.__EPC_LAYER_INK?.record('+canvas+','+obj+'))');
   const clone='t({canvas:_,workspace:n})';if(code.split(clone).length!==2)throw Error('原版墨路图层继承接口校验失败');code=code.replace(clone,'t({canvas:window.EPCRollPacket.prepareCanvas(window.__EPC_LAYER_INK?.inherit(_)||_),workspace:n})');
   // Capture the original flat-layer geometry before the native spot masks
   // are processed. Carry the expected media outside the serialized job config.
-  const ordinary='se=G.toDataURL({format:`png`}),ce.url_file_size=j(se),G.dispose()';
+  const input=current?'q':'G', output=current?'Q':'$';
+  const ordinary=current?'Z=q.toDataURL({format:`png`}),$.url_file_size=M(Z),q.dispose()':'se=G.toDataURL({format:`png`}),ce.url_file_size=j(se),G.dispose()';
   if(code.split(ordinary).length!==3)throw Error('原版普通打印墨路接口校验失败');
-  code=code.replace(ordinary,'se=G.toDataURL({format:`png`}),epcInkPolicy=window.EPCRollContone.remember(r,await window.EPCLayerInk.policy(G)),ce.url_file_size=j(se),G.dispose()');
-  code=code.replace(ordinary,'se=G.toDataURL({format:`png`});try{epcInkPolicy=window.EPCRollContone.remember(r,await window.EPCLayerInk.policy(G))}catch(error){G.dispose();t(error);return}ce.url_file_size=j(se),G.dispose()');
+  const capture='epcInkPolicy=window.EPCRollContone.remember(r,await window.EPCLayerInk.policy('+input+'))';
+  const [encode,stats,dispose]=ordinary.split(',');
+  code=code.replace(ordinary,()=>[encode,capture,stats,dispose].join(','));
+  code=code.replace(ordinary,()=>encode+';try{'+capture+'}catch(error){'+dispose+';t(error);return}'+stats+','+dispose);
   for(const anchor of ['{...r,dataUrl:g}','{...r,dataUrl:h}']){
    if(code.split(anchor).length!==2)throw Error('原版普通墨版传递接口校验失败');
    code=code.replace(anchor,anchor.slice(0,-1)+',photoHubTranslucentExpected:window.EPCRollContone.expected(r)}');
   }
-  const declaration='var se=``,$=``,';if(code.split(declaration).length!==2)throw Error('原版普通打印状态接口校验失败');code=code.replace(declaration,'var epcInkPolicy,se=``,$=``,' );
-  const roll='T.addStatisticalEvent(c.dev_print_generate,E),$}return p.infoPC';if(code.split(roll).length!==2)throw Error('原版卷轴墨路输出接口校验失败');code=code.replace(roll,'T.addStatisticalEvent(c.dev_print_generate,E),epcInkPolicy?await window.EPCLayerInk.attach($,epcInkPolicy):$}return p.infoPC');
-  const flat='T.addStatisticalEvent(c.dev_print_generate,E),e($)})}async sharpenImage';if(code.split(flat).length!==2)throw Error('原版平面墨路输出接口校验失败');code=code.replace(flat,'T.addStatisticalEvent(c.dev_print_generate,E),Promise.resolve(epcInkPolicy?window.EPCLayerInk.attach($,epcInkPolicy):$).then(e,t)})}async sharpenImage');
-  const b='E.originalHasContentColorRightList=w,p.infoPC(`getPrintImgRet =end====11111 =color`,g,v);let N=';if(code.split(b).length!==2)throw Error('原版复合打印墨路接口校验失败');code=code.replace(b,'E.originalHasContentColorRightList=w,p.infoPC(`getPrintImgRet =end====11111 =color`,g,v);let epcInkPolicy;try{epcInkPolicy=await window.EPCLayerInk.policy(K,Z,Q)}catch(error){t(error);return}let N=');
-  const out='e({dataMaskURL:V,dataColorURL:L})';if(code.split(out).length!==2)throw Error('原版墨路输出接口校验失败');code=code.replace(out,'Promise.resolve(window.EPCLayerInk.attach(L,epcInkPolicy)).then(dataColorURL=>e({dataMaskURL:V,dataColorURL,photoHubTranslucentExpected:!!epcInkPolicy?.translucent}),t)');
+  function replaceOnce(anchor,replacement){
+   if(code.split(anchor).length!==2)throw Error('原版墨路输出接口校验失败');
+   code=code.replace(anchor,()=>replacement);
+  }
+  const declaration=current?'var Z=``,Q=``,':'var se=``,$=``,';
+  replaceOnce(declaration,'var epcInkPolicy,'+declaration.slice(4));
+  const report='T.addStatisticalEvent(c.dev_print_generate,E),';
+  replaceOnce(report+output+'}return p.infoPC',report+'epcInkPolicy?await window.EPCLayerInk.attach('+output+',epcInkPolicy):'+output+'}return p.infoPC');
+  replaceOnce(report+'e('+output+')})}async sharpenImage',report+'Promise.resolve(epcInkPolicy?window.EPCLayerInk.attach('+output+',epcInkPolicy):'+output+').then(e,t)})}async sharpenImage');
+  const color='E.originalHasContentColorRightList=w,p.infoPC(`getPrintImgRet =end====11111 =color`,g,v);';
+  const flags=current?'let ee=this.canvasContentFlags(a,25);':'let N=';
+  replaceOnce(color+flags,color+'let epcInkPolicy;try{epcInkPolicy=await window.EPCLayerInk.policy('+canvas+',Z,Q)}catch(error){t(error);return}'+flags);
+  const mask=current?'H':'V';
+  replaceOnce('e({dataMaskURL:'+mask+',dataColorURL:L})','Promise.resolve(window.EPCLayerInk.attach(L,epcInkPolicy)).then(dataColorURL=>e({dataMaskURL:'+mask+',dataColorURL,photoHubTranslucentExpected:!!epcInkPolicy?.translucent}),t)');
   const pair='dataUrl:h.dataColorURL,dataMaskUrl:h.dataMaskURL';if(code.split(pair).length!==2)throw Error('原版分区墨路遮罩接口校验失败');code=code.replace(pair,pair+',photoHubTranslucentExpected:h.photoHubTranslucentExpected');
  }
  code=code.replace(/((?:from\s*|import\s*(?:\(\s*)?)\s*)(['"`])(\.\/?[^'"`]+)\2/g,(_,prefix,q,relative)=>prefix+q+new URL(relative,url).href+q).replaceAll('import.meta.url',JSON.stringify(url));
@@ -104,14 +139,28 @@ async function prepare(){
   function copy(original,modified){if(!original?.prototype||!modified?.prototype)throw Error('原版工艺类接口不匹配');const proto=original.prototype;for(const name of Object.getOwnPropertyNames(modified.prototype)){if(name==='constructor')continue;const old=Object.getOwnPropertyDescriptor(proto,name);Object.defineProperty(proto,name,Object.getOwnPropertyDescriptor(modified.prototype,name));restores.push(()=>{if(old)Object.defineProperty(proto,name,old);else delete proto[name];});}}
   // All methods in each class share one lexical cancellation/cache state.
   // Project/account managers are imported from the original shared modules.
+  const grayKey=profile===profiles[2]?'m':'p';
+  const pairs=[
+   [printPackage,'n',['uploadTarForPc']],
+   [preview,grayKey,['getCanvasGrayImgOf3dRelief']],
+   [print,'t',['getPrintImgRet','getPrintImgRetCus','fillGrayImgDataUrl']]
+  ];
+  for(const [module,key,methods] of pairs){
+   for(const version of [module.original,module.modified]){
+    if(!methods.every(name=>typeof version[key]?.prototype?.[name]==='function'))throw Error('原版工艺类接口校验失败');
+   }
+  }
+  const restoreAll=()=>{for(const restore of restores.reverse())restore();};
+  try{
   copy(printPackage.original.n,printPackage.modified.n);
-  copy(preview.original.p,preview.modified.p);
+  copy(preview.original[grayKey],preview.modified[grayKey]);
   copy(print.original.t,print.modified.t);
-  const proto=print.original.t.prototype,grayProto=preview.original.p.prototype;
+  const proto=print.original.t.prototype,grayProto=preview.original[grayKey].prototype;
   for(const method of ['getPrintImgRet','getPrintImgRetCus']){const next=proto[method];proto[method]=async function(...args){const pipeline=window.__EPC_PRINT_PIPELINE;pipeline?.begin();try{await window.__EPC_LAYER_INK?.beforeExport();return await next.apply(this,args);}finally{pipeline?.end();}};}
   const fill=proto.fillGrayImgDataUrl;proto.fillGrayImgDataUrl=async function(...args){controller.snapshot();if(controller.sync().mode==='top')controller.validate();return fill.apply(this,args);};
   const calc=grayProto.getCanvasGrayImgOf3dRelief;grayProto.getCanvasGrayImgOf3dRelief=async function(...args){controller.snapshot();if(controller.sync().mode==='top')controller.validate();try{const result=await calc.apply(this,args);window.dispatchEvent(new CustomEvent('epc-composition-calculated',{detail:{success:true,revision:controller.revision}}));return result;}catch(e){window.dispatchEvent(new CustomEvent('epc-composition-calculated',{detail:{success:false,error:e.message}}));throw e;}};
-  return ()=>{for(const restore of restores.reverse())restore();};
+  return restoreAll;
+  }catch(error){restoreAll();throw error;}
  }};
 }
 

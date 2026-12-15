@@ -230,12 +230,25 @@ if ($Action -eq 'Uninstall') {
 } else {
     if (!(Test-Path -LiteralPath (Join-Path $PayloadRoot 'adapter.js'))) { throw 'Payload adapter.js is missing.' }
     $manifestData=Get-Content -LiteralPath $Manifest -Raw -Encoding UTF8 | ConvertFrom-Json
-    if ($manifestData.PSObject.Properties.Name -contains 'supportedHostSha256') { $nativeOriginalHash=[string]$manifestData.supportedHostSha256 }
-    if ($manifestData.PSObject.Properties.Name -contains 'nativeInkSha256') {
-        if(!($manifestData.PSObject.Properties.Name -contains 'nativeInkAbiVerified') -or !$manifestData.nativeInkAbiVerified){throw 'Native ink ABI has not been verified for this test package. No files changed.'}
+    # Select a complete host profile. Never mix one build's executable with another RIP.
+    $hostProfile=$manifestData
+    $editorInk=$false
+    if ($manifestData.PSObject.Properties['compatibleHosts']) {
+        $detectedHash=Hash $nativeExe
+        $profiles=@($manifestData)+@($manifestData.compatibleHosts.PSObject.Properties | ForEach-Object { $_.Value })
+        $selectedProfiles=@($profiles | Where-Object { $_.supportedHostSha256 -eq $detectedHash })
+        if ($selectedProfiles.Count -ne 1) { throw 'Unsupported or ambiguous Studio executable. No files changed.' }
+        $hostProfile=$selectedProfiles[0]
+        if (!$hostProfile.PSObject.Properties['nativeInkSha256']) {throw 'Incomplete Studio profile. No files changed.'}
+    }
+    if ($hostProfile.PSObject.Properties['supportedHostSha256']) { $nativeOriginalHash=[string]$hostProfile.supportedHostSha256 }
+    if ($hostProfile.PSObject.Properties['nativeInkSha256']) {
+        if(!$hostProfile.PSObject.Properties['nativeInkAbiVerified'] -or $hostProfile.nativeInkAbiVerified -isnot [bool]){throw 'Missing native ink ABI flag. No files changed.'}
+        $editorInk=$hostProfile.PSObject.Properties['inkBackend'] -and $hostProfile.inkBackend -ceq 'editor' -and !$hostProfile.nativeInkAbiVerified
+        if(!$editorInk -and (!$hostProfile.nativeInkAbiVerified -or $hostProfile.PSObject.Properties['inkBackend'])){throw 'Native ink ABI has not been verified for this test package. No files changed.'}
         $ripPath=Join-Path $ProcessRoot 'ColorEngineAPI.dll'
-        if (!(Test-Path -LiteralPath $ripPath) -or (Hash $ripPath) -ne $manifestData.nativeInkSha256) {
-            throw 'Unsupported ColorEngineAPI.dll for physical CMYK control. No files changed. Use the package matching this AnkerMake version.'
+        if (!(Test-Path -LiteralPath $ripPath) -or (Hash $ripPath) -ne $hostProfile.nativeInkSha256) {
+            throw 'Unsupported ColorEngineAPI.dll for this Studio executable. No files changed. Use the package matching this AnkerMake version.'
         }
     }
     $pluginVersion='0.1.0'
@@ -250,7 +263,14 @@ if ($Action -eq 'Uninstall') {
     if ($manifestData.PSObject.Properties.Name -contains 'pluginPath') { $pluginRelative=[string]$manifestData.pluginPath }
     foreach ($item in $manifestData.files) {
         $bytes=OriginalBytes $item.path
-        if ($null -eq $bytes -or (ByteHash $bytes) -ne $item.sha256) { throw "Unsupported/changed host file: $($item.path). No files changed." }
+        $acceptedHashes = @($item.sha256)
+        if ($item.PSObject.Properties['compatibleEditors']) {
+            foreach ($profile in $item.compatibleEditors.PSObject.Properties) {
+                if ($profile.Value -notmatch '^[a-fA-F0-9]{64}$') { throw 'Invalid editor fingerprint.' }
+                $acceptedHashes += $profile.Value
+            }
+        }
+        if ($null -eq $bytes -or $acceptedHashes -notcontains (ByteHash $bytes)) { throw "Unsupported/changed host file: $($item.path). No files changed." }
         $text=$utf8.GetString($bytes)
         foreach ($patch in $item.patches) {
             if (!$patch.old -or $patch.count -lt 1) { throw 'Invalid patch specification.' }
@@ -284,6 +304,7 @@ if ($Action -eq 'Uninstall') {
     try { $rng.GetBytes($tokenBytes) } finally { $rng.Dispose() }
     $token=[BitConverter]::ToString($tokenBytes).Replace('-','').ToLowerInvariant()
     $configurationData=@{token=$token;port=19847;hostExecutable=(Join-Path $ProcessRoot 'eufymake studio.exe')}
+    if($editorInk){$configurationData.inkBackend='editor'}
     if(!$DataRoot -and $oldState){
         $previousConfig=SafePath $HostRoot "$pluginRelative/config.json"
         if(Test-Path -LiteralPath $previousConfig){

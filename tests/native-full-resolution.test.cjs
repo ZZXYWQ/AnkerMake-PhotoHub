@@ -1,15 +1,35 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const source=fs.readFileSync(require('node:path').join(__dirname,'../raster-src/native-full-resolution.js'),'utf8');
-function fixture(valid=true){
+const legacy='Image-DPZAKoo6.js', current='Image-B4s742Qa.js';
+const hashes={
+ [legacy]:'869b7fbdd7aec644ca98543048cfb2e7b44704b1c83f2ac5341c8bf68a6a8bee',
+ [current]:'3dda4d55e3cd27c6dafb49fc548f3a52eb9cad91120ba317789ca38cc3519d38'
+};
+function fixture(valid=true,file=legacy,resources=[file]){
  const window={__EUFY_PHOTOCRAFT_LARGE_IMAGES:true},listeners={},canvas={disposed:false,renders:0,on:(name,fn)=>(listeners[name]??=[]).push(fn),requestRenderAll(){this.renders++;},getObjects:()=>objects};
  let loads=0,resolveOriginal;const original=new Promise(resolve=>resolveOriginal=resolve);
  const object={id:'long',type:'image',width:1924,height:51160,pixelWidth:1924,pixelHeight:51160,left:12,top:23,angle:0,scaleX:.2,scaleY:.2,_element:{naturalWidth:154,naturalHeight:4095},_dsTier:4096,_dsToken:7,_dsBaseElement:{},canvas,_lodCheck(){throw Error('Old LOD must not replace full source');}};
  const objects=[object],host={editor:()=>({canvas}),original:()=>{loads++;return original;}};
- const digest=Buffer.from(valid?'869b7fbdd7aec644ca98543048cfb2e7b44704b1c83f2ac5341c8bf68a6a8bee':'00'.repeat(32),'hex');
- vm.runInNewContext(source,{window,document:{createElement:()=>({width:0,height:0,getContext:()=>({drawImage(){}})})},URL,location:{origin:'https://fixture.invalid'},performance:{getEntriesByType:()=>[{name:'https://fixture.invalid/editor/assets/Image-DPZAKoo6.js'}]},fetch:async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(0)}),crypto:{subtle:{digest:async()=>digest}},Uint8Array,WeakMap,WeakSet,Promise});
+ const digest=Buffer.from(valid?hashes[file]:'00'.repeat(32),'hex');
+ vm.runInNewContext(source,{window,document:{createElement:()=>({width:0,height:0,getContext:()=>({drawImage(){}})})},URL,location:{origin:'https://fixture.invalid'},performance:{getEntriesByType:()=>resources.map(r=>({name:'https://fixture.invalid/editor/assets/'+r}))},fetch:async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(0)}),crypto:{subtle:{digest:async()=>digest}},Uint8Array,WeakMap,WeakSet,Promise});
  return {window,host,object,canvas,listeners,resolveOriginal,loads:()=>loads};
 }
 (async()=>{
+ if(process.env.PH_NATIVE_ASSET_FIXTURE_126){
+  const bytes=fs.readFileSync(require('node:path').join(process.env.PH_NATIVE_ASSET_FIXTURE_126,current));
+  assert.equal(require('node:crypto').createHash('sha256').update(bytes).digest('hex'),hashes[current]);
+ }
+ const next=fixture(true,current);
+ Object.assign(next.object,{width:51160,pixelWidth:51160,height:1924,pixelHeight:1924,angle:90});
+ assert(await next.window.EPCFullResolution.install(next.host));
+ const decode=next.window.EPCFullResolution.ensure(next.object,next.host);
+ next.resolveOriginal({naturalWidth:51160,naturalHeight:1924});
+ assert(await decode);assert.equal(next.object._element.naturalWidth,51160);assert.equal(next.object.angle,90);
+ assert.equal(next.object.width,51160);assert.equal(next.object.height,1924);
+ for(const bad of [fixture(true,legacy,[current]),fixture(true,current,[legacy,current]),fixture(false,current)]){
+  assert.equal(await bad.window.EPCFullResolution.install(bad.host),false);
+  assert.equal(bad.loads(),0);assert.equal(bad.object._dsTier,4096);
+ }
  const f=fixture();const geometry=JSON.stringify([f.object.width,f.object.height,f.object.left,f.object.top,f.object.scaleX,f.object.scaleY,f.object.angle]);
  assert(await f.window.EPCFullResolution.install(f.host));
  const pending=f.window.EPCFullResolution.ensure(f.object,f.host);

@@ -1,4 +1,4 @@
-﻿param([Parameter(Mandatory=$true)][string]$EditorRoot,[string]$Manifest,[string]$PayloadRoot,[string]$FixtureParent=(Join-Path $env:TEMP 'AnkerMakePhotoHub-tests'))
+﻿param([Parameter(Mandatory=$true)][string]$EditorRoot,[string]$Manifest,[string]$PayloadRoot,[string]$StudioRoot=(Join-Path $env:LOCALAPPDATA 'eufyMake Studio'),[string]$FixtureParent=(Join-Path $env:TEMP 'AnkerMakePhotoHub-tests'))
 if (!$PayloadRoot) { $PayloadRoot=Join-Path $PSScriptRoot '..\payload' }
 if (!$Manifest) { $Manifest=Join-Path $PSScriptRoot '..\manifest.json' }
 $ErrorActionPreference='Stop'
@@ -22,8 +22,8 @@ foreach($relative in $paths|Select-Object -Unique){
 [IO.File]::WriteAllBytes((Join-Path $hostFixture 'eufymake studio.exe'),[byte[]]@(1,2,3))
 [IO.File]::WriteAllBytes((Join-Path $hostFixture 'eufymake console.exe'),[byte[]]@(1,2,3))
 if($spec.PSObject.Properties.Name -contains 'nativeInkSha256') {
-    Copy-Item -LiteralPath (Join-Path $env:LOCALAPPDATA 'eufyMake Studio/eufymake studio.exe') -Destination (Join-Path $hostFixture 'eufymake studio.exe') -Force
-    Copy-Item -LiteralPath (Join-Path $env:LOCALAPPDATA 'eufyMake Studio/ColorEngineAPI.dll') -Destination $hostFixture
+    Copy-Item -LiteralPath (Join-Path $StudioRoot 'eufymake studio.exe') -Destination (Join-Path $hostFixture 'eufymake studio.exe') -Force
+    Copy-Item -LiteralPath (Join-Path $StudioRoot 'ColorEngineAPI.dll') -Destination $hostFixture
 }
 $shortcut=Join-Path $fixture 'test-launch.lnk'
 $manage=Join-Path $PSScriptRoot 'Manage-Plugin.ps1'
@@ -38,6 +38,11 @@ foreach($relative in $originals.Keys){if((Get-FileHash -LiteralPath (Join-Path $
 Run Install
 $extension=Join-Path $editorFixture $spec.pluginPath
 $config=Get-Content -LiteralPath (Join-Path $extension 'config.json') -Raw|ConvertFrom-Json
+if($spec.PSObject.Properties['compatibleHosts']){
+    $primary=(Get-FileHash -LiteralPath (Join-Path $hostFixture 'eufymake studio.exe')).Hash -eq $spec.supportedHostSha256
+    if($primary -and ($config.inkBackend -ne 'editor' -or !(Get-Content -LiteralPath (Join-Path $extension 'config.js') -Raw).Contains('"inkBackend":"editor"'))){throw 'Missing editor-only configuration'}
+    if(!$primary -and $config.inkBackend){throw 'Wrong backend on legacy host'}
+}
 if($config.token.Length -ne 64 -or !(Get-Content -LiteralPath (Join-Path $extension 'config.js') -Raw).Contains($config.token)){throw 'Token configuration mismatch'}
 $launcher=Get-Content -LiteralPath (Join-Path $extension 'Start-EufyPhotoCraft.ps1') -Raw
 if(!$launcher.Contains('eufymake studio.exe') -or $launcher.Contains('console.exe')){throw 'Wrong host launch target'}

@@ -48,7 +48,30 @@ function installUI({host,status}){
  }
  for(const b of box.querySelectorAll('[data-mode]'))b.onclick=()=>change({mode:b.dataset.mode});
  box.querySelector('input').onchange=e=>change({ignoreSemi:e.target.checked});
- const printGuard=e=>{const button=e.target.closest?.('button');if(!button||!/(^打印$|开始打印)/.test(button.textContent.trim()))return;if(working||!ready&&controller.sync().mode==='top'){e.preventDefault();e.stopImmediatePropagation();status(working?'请等待工艺重算完成后再打印。':'顶面工艺模块未就绪，暂不能按此模式打印。');}};
+ const printGuard=e=>{
+  const button=e.target.closest?.('button,[role="button"]');
+  if(!button||! /^(打印|开始打印|Print|Start Printing)$/i.test(button.textContent.trim()))return;
+  const issues=[];
+  if(working)issues.push('工艺正在重算');
+  if(window.__EPC_CONFIG?.inkBackend==='editor'){
+   try{
+    const plan=window.__EPC_LAYER_INK?.editorPlan?.();
+    if(!plan)issues.push('图层墨路仍在初始化');
+    else if(plan.issue)issues.push(plan.issue);
+   }catch(err){issues.push(err.message);}
+  }
+  if(!ready){
+   if(controller.sync().mode==='top')issues.push('顶面合成');
+   if(window.__EPC_PRINT_PIPELINE?.mode==='optimized')issues.push('超限图片优化');
+   if(!issues.length||window.__EPC_CONFIG?.inkBackend!=='editor')for(const layer of window.__EPC_LAYER_INK?.customLayers?.()||[]){
+    issues.push('自定义墨量 · '+(layer.name||layer.id||'未命名图层'));
+   }
+  }
+  if(!issues.length)return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  status('打印已暂停，请检查以下设置：'+issues.join('、')+(error?'。'+error:''));
+ };
  document.addEventListener('click',printGuard,true);
  const timer=setInterval(update,300);update();
  let retries=0,retryTimer;function prepare(){if(disposed)return;EPCComposition.prepare().then(prepared=>{if(disposed)return;undo=prepared.install(controller);ready=true;error='';update();}).catch(e=>{error=e.message;update();if(++retries<20&&!/版本已变化|校验失败/.test(error))retryTimer=setTimeout(prepare,3000);});}prepare();

@@ -17,7 +17,7 @@ token=secrets.token_hex(32)
 with socket.socket() as sock:
     sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
 config=work/'config.private.json'
-config.write_text(json.dumps({'token':token,'port':port,'dataRoot':str(work/'data'),
+config.write_text(json.dumps({'token':token,'port':port,'inkBackend':'editor','dataRoot':str(work/'data'),
     'hostExecutable':str(Path(os.environ['LOCALAPPDATA'])/'eufyMake Studio/eufymake studio.exe')}))
 env=dict(os.environ)
 system=Path(os.environ['SystemRoot'])
@@ -66,7 +66,10 @@ try:
         except OSError:
             if p.poll() is not None or time.monotonic()>deadline:raise
             time.sleep(.1)
-    assert code==200 and health['buildVersion']=='0.8.8.5'
+    assert code==200 and health['buildVersion']=='0.8.8.15'
+    assert health['inkBackend']=='editor'
+    assert req('GET','/ink/status')[1]['ready'] is False
+    assert req('POST','/ink/policy/arm',{'enabled':True})[0]==409
     assert req('GET','/ink/local-export/capabilities',authorized=False)[0]==403
     code,cap=req('GET','/ink/local-export/capabilities');assert code==200 and cap['ready'],cap
     assert req('POST','/ink/local-export/jobs',{'kind':'cmyk-30-cells','recipe':{}})[0]==400

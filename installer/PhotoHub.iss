@@ -10,10 +10,10 @@
  #define ManifestFile "..\manifest.json"
 #endif
 #ifndef ProductRevision
- #define ProductRevision "13"
+ #define ProductRevision "15"
 #endif
 #ifndef BuildLabel
- #define BuildLabel "Editor12602"
+ #define BuildLabel "Studio521"
 #endif
 #ifndef OutputBaseName
  #define OutputBaseName "ZZXlab-AnkerMake-PhotoHub-" + ProductVersion + "." + ProductRevision + "-" + BuildLabel + "-Win10-Win11-x64-Setup"
@@ -26,7 +26,7 @@
 AppId={{AC6B44DD-D70F-4C29-B206-AFB9F3A0A7C8}
 AppName=ZZXlab · AnkerMake PhotoHub
 AppVersion={#ProductVersion}.{#ProductRevision}
-AppVerName=ZZXlab · AnkerMake PhotoHub {#ProductVersion}.{#ProductRevision} {#BuildLabel} 公开测试版
+AppVerName=ZZXlab · AnkerMake PhotoHub {#ProductVersion}.{#ProductRevision} {#BuildLabel} 公开测试版（未实机打印验证）
 AppPublisher=ZZXlab
 DefaultDirName={localappdata}\ZZXLAB\AnkerMake PhotoHub
 DefaultGroupName=ZZXlab
@@ -153,7 +153,7 @@ begin
  WizardForm.WelcomeLabel2.Caption := '此向导将安装 ZZXlab 的 AnkerMake PhotoHub 插件。' + #13#10#13#10 +
   '内含 AI 深度图、AI 笔触纹路模型及离线运行组件。' + #13#10 +
   '安装后无需单独配置 Python、ComfyUI 或下载模型。' + #13#10#13#10 +
-  '这是公开测试版，可能存在 Bug，不保证及时更新修复。';
+  '本版本未实机打印验证。公开测试版可能存在 Bug，不保证及时更新修复。';
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
@@ -177,7 +177,7 @@ begin
  end;
  WizardForm.StatusLabel.Caption := '正在检查原版文件、编辑器版本和已有安装记录…';
  if (not Exec(PowerShell, IntegrationArgs('CheckInstall', ExpandConstant('{tmp}')), '', SW_HIDE, ewWaitUntilTerminated, ExitCode)) or (ExitCode <> 0) then
-  Result := '安装检查未通过。请保存并退出 AnkerMake，确认主程序为 5.1.3、编辑器为 1.26.02，然后重试。' + #13#10 +
+  Result := '安装检查未通过。请保存并退出 AnkerMake，确认主程序为 5.2.1 或 5.1.3、编辑器为 1.26.02 或 1.25.04，然后重试。' + #13#10 +
    '详细日志：' + ExpandConstant('{localappdata}\ZZXLAB\PhotoHub\setup.log');
 end;
 

@@ -95,6 +95,27 @@ class LocalInkExportTests(unittest.TestCase):
             self.assertEqual(cap['printerCommandsSent'], 0)
         self.assertFalse(self.controller.root.exists())
 
+    def test_local_521_requires_host_and_engine_from_same_release(self):
+        host_old, rip_old = self.host.read_bytes(), self.rip.read_bytes()
+        host_new, rip_new = b'fixture-host-521', b'fixture-rip-521'
+        with mock.patch.multiple(ink, HOST_521_SHA=hashlib.sha256(host_new).hexdigest(),
+                                 RIP_521_SHA=hashlib.sha256(rip_new).hexdigest()), \
+                mock.patch.object(ink.subprocess, 'Popen', side_effect=AssertionError('unexpected engine call')):
+            for host, rip, supported in ((host_old, rip_old, True), (host_new, rip_new, True),
+                                         (host_old, rip_new, False), (host_new, rip_old, False),
+                                         (host_new, b'other-engine', False)):
+                with self.subTest(host=host, rip=rip):
+                    self.host.write_bytes(host)
+                    self.rip.write_bytes(rip)
+                    cap = self.controller.capabilities()
+                    self.assertIs(cap['ready'], supported)
+                    self.assertTrue(cap['syntheticFixtureOnly'])
+                    self.assertFalse(cap['productionTransportVerified'])
+                    if not supported:
+                        with self.assertRaisesRegex(ValueError, '版本不匹配'):
+                            self.controller.create({'kind': ink.KIND})
+        self.assertFalse(self.controller.root.exists())
+
     def test_missing_components_are_explicitly_unsupported(self):
         self.controller.helper.unlink()
         (self.icc / 'srgb.icc').unlink()

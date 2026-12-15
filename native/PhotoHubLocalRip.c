@@ -5,8 +5,9 @@
  * uploads a job, or sends a print command. ColorEngineAPI.dll and ICC files are
  * supplied by the caller's installed host; neither is redistributed here.
  *
- * The two private entry points below are intentionally pinned to one verified
- * SDK hash and executable signatures. An unknown SDK must fail before a call.
+ * The two private recipe entry points below are pinned to verified local SDK
+ * hashes and signatures. An unknown SDK must fail before a call. This table
+ * applies only to this isolated conversion process, not the Studio controller.
  * Build for Windows x64; link bcrypt. No additional runtime installation.
  */
 #define WIN32_LEAN_AND_MEAN
@@ -32,7 +33,16 @@
 #define MAX_SOURCE_BYTES (1024ULL * 1024 * 1024)
 #define PROTOCOL 1
 static const char protocolMarker[] = "PHLOCALINK:1";
-static const char sdkHash[] = "fe02383d03fcecb18be2d57aadcb46ccc1f4a56347d91c947a598d442e2d4e5b";
+typedef struct {
+    const char *sha256;
+    size_t ctor, load, format, colorType, skipCms;
+} LocalRecipe;
+static const LocalRecipe recipes[] = {
+    {"fe02383d03fcecb18be2d57aadcb46ccc1f4a56347d91c947a598d442e2d4e5b",
+        0x31a0a0, 0x31f950, 0x240, 0x244, 0x2a8},
+    {"2f870cd1b18f8d2a9e7edffd215d46e087c2687e81b345aa54df23bba23091d3",
+        0x31e450, 0x323d20, 0x258, 0x25c, 0x2c0}
+};
 static const uint8_t ctorSignature[16] = {
     0x48,0x89,0x5c,0x24,0x18,0x48,0x89,0x74,0x24,0x20,0x48,0x89,0x4c,0x24,0x08,0x57
 };
@@ -373,9 +383,9 @@ static int openTiff(const WCHAR *path, Tiff *t) {
     return 1;
 }
 
-static int verifyHash(HANDLE file) {
+static const LocalRecipe *verifyHash(HANDLE file) {
     BCRYPT_ALG_HANDLE alg=NULL; BCRYPT_HASH_HANDLE hash=NULL; uint8_t digest[32],buffer[65536];
-    int ok=0; DWORD done; LARGE_INTEGER zero; zero.QuadPart=0;
+    const LocalRecipe *match=NULL; DWORD done; LARGE_INTEGER zero; zero.QuadPart=0;
     if (BCryptOpenAlgorithmProvider(&alg,BCRYPT_SHA256_ALGORITHM,NULL,0)<0 ||
         BCryptCreateHash(alg,&hash,NULL,0,NULL,0,0)<0 || !SetFilePointerEx(file,zero,NULL,FILE_BEGIN)) goto end;
     for (;;) {
@@ -385,10 +395,11 @@ static int verifyHash(HANDLE file) {
     }
     if (BCryptFinishHash(hash,digest,sizeof digest,0)<0) goto end;
     char actual[65]; for(unsigned i=0;i<32;i++)snprintf(actual+i*2,3,"%02x",digest[i]);
-    ok=!strcmp(actual,sdkHash);
+    for(size_t i=0;i<sizeof recipes/sizeof recipes[0];i++)
+        if(!strcmp(actual,recipes[i].sha256)) {match=recipes+i;break;}
 end:
     if(hash)BCryptDestroyHash(hash); if(alg)BCryptCloseAlgorithmProvider(alg,0);
-    return ok;
+    return match;
 }
 static void *symbol(const char *name) {
     void *p=(void *)GetProcAddress(sdk,name);
@@ -502,7 +513,8 @@ static int runLocal(const WCHAR *host,const WCHAR *iccDir,const char *recipe) {
     if(!joinPath(host,L"ColorEngineAPI.dll",dllPath))return fail("SDK_PATH", "Installed SDK path is too long.");
     HANDLE pinned=CreateFileW(dllPath,GENERIC_READ,FILE_SHARE_READ,NULL,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,NULL);
     if(pinned==INVALID_HANDLE_VALUE)return fail("SDK_OPEN", "Cannot open the caller's installed ColorEngineAPI.dll.");
-    if(!verifyHash(pinned)) {CloseHandle(pinned);return fail("SDK_UNSUPPORTED", "ColorEngineAPI.dll does not match the verified local CMYK export SDK.");}
+    const LocalRecipe *profile=verifyHash(pinned);
+    if(!profile) {CloseHandle(pinned);return fail("SDK_UNSUPPORTED", "ColorEngineAPI.dll does not match the verified local CMYK export SDK.");}
     if(!SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_DEFAULT_DIRS) || !SetCurrentDirectoryW(host)) {
         CloseHandle(pinned);return fail("SDK_DIRECTORY", "Cannot initialize safe installed SDK dependency lookup.");
     }
@@ -512,8 +524,8 @@ static int runLocal(const WCHAR *host,const WCHAR *iccDir,const char *recipe) {
     RemoveDllDirectory(cookie);
     if(!sdk) {CloseHandle(pinned);return fail("SDK_LOAD", "Cannot load the verified installed SDK and its dependencies.");}
     const uint8_t *base=(const uint8_t *)sdk;
-    if(!readable(base+0x31a0a0,16) || !readable(base+0x31f950,16) ||
-        memcmp(base+0x31a0a0,ctorSignature,16) || memcmp(base+0x31f950,loadSignature,16)) {
+    if(!readable(base+profile->ctor,sizeof ctorSignature) || !readable(base+profile->load,sizeof loadSignature) ||
+        memcmp(base+profile->ctor,ctorSignature,sizeof ctorSignature) || memcmp(base+profile->load,loadSignature,sizeof loadSignature)) {
         CloseHandle(pinned);return fail("SDK_SIGNATURE", "Loaded SDK private entry points do not match the verified signatures.");
     }
     if(!noDeviceModules()) {CloseHandle(pinned);return 0;}
@@ -533,12 +545,12 @@ static int runLocal(const WCHAR *host,const WCHAR *iccDir,const char *recipe) {
     if(rc) {nativeResult=rc;CloseHandle(pinned);return fail("ICC_LOAD", "The installed SDK could not load its local ICC configuration.");}
     uint8_t engine[0x300]={0},rip[0x650]={0},text[32],service[16]={0};
     engineCtor(engine);engineInit(engine);
-    void (*ripCtor)(void *)=(void *)(base+0x31a0a0);
-    void (*load)(void *,void *)=(void *)(base+0x31f950);
+    void (*ripCtor)(void *)=(void *)(base+profile->ctor);
+    void (*load)(void *,void *)=(void *)(base+profile->load);
     ripCtor(rip);
     if(!makeString(text,recipe)) {CloseHandle(pinned);return 0;}
     load(rip,text);
-    if(*(uint32_t *)(rip+0x244)!=4 || *(uint32_t *)(rip+0x240)!=1 || rip[0x2a8]!=1) {
+    if(*(uint32_t *)(rip+profile->colorType)!=4 || *(uint32_t *)(rip+profile->format)!=1 || rip[profile->skipCms]!=1) {
         CloseHandle(pinned);return fail("SDK_RECIPE", "SDK did not retain TIFF, CMYK, and skipCMS in the fixed local recipe.");
     }
     if(!noDeviceModules()) {CloseHandle(pinned);return 0;}

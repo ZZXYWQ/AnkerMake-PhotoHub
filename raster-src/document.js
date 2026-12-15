@@ -9,7 +9,14 @@ function join(parts){const a=new Uint8Array(parts.reduce((n,p)=>n+p.length,0));l
 function chunks(bytes){if(!signature.every((v,i)=>bytes[i]===v))return null;const out=[];for(let i=8;i<bytes.length;){if(i+12>bytes.length)throw Error('PNG 数据不完整');const n=new DataView(bytes.buffer,bytes.byteOffset+i,4).getUint32(0);if(n>limit||i+12+n>bytes.length)throw Error('PNG 区块过大或损坏');const name=String.fromCharCode(...bytes.slice(i+4,i+8));out.push({name,start:i,end:i+12+n,data:bytes.subarray(i+8,i+8+n),checksum:new DataView(bytes.buffer,bytes.byteOffset+i+8+n,4).getUint32(0)});i+=12+n;if(name==='IEND')break;}return out;}
 async function read(src){let bytes;try{bytes=new Uint8Array(await(await fetch(typeof src==='string'?src:src.src)).arrayBuffer());}catch{return null;}const list=chunks(bytes);if(!list)return null;const item=list.find(c=>c.name===type);if(!item)return null;if(crc(join([encoder.encode(type),item.data]))!==item.checksum)throw Error('PhotoHub 可编辑数据校验失败，请保留原文件');if(item.data.length>limit)throw Error('可编辑数据过大');const doc=JSON.parse(decoder.decode(item.data));validate(doc);return doc;}
 function validate(d){if(d?.version!==1||!/^data:image\/png;base64,/.test(d.base||'')||d.mask&&!/^data:image\/png;base64,/.test(d.mask)||!Array.isArray(d.adjustments)||d.adjustments.length>32)throw Error('PhotoHub 可编辑数据格式不受支持');for(const a of d.adjustments)if(!['brightnessContrast','saturation','levels','curves','grayscale','invert','blur','sharpen'].includes(a.operation))throw Error('未知调整类型');}
-async function image(src){const im=new Image();im.src=src;await im.decode();return im;}
+function image(src){
+ return new Promise((resolve,reject)=>{
+  const im=new Image();
+  im.onload=()=>im.naturalWidth&&im.naturalHeight?resolve(im):reject(Error('图层原图尺寸无效'));
+  im.onerror=()=>reject(Error('图层原图无法读取'));
+  im.src=src;
+ });
+}
 function defaults(base){return{version:1,base,mask:null,maskEnabled:true,adjustments:[],effects:{stroke:0,strokeColor:'#000000',shadow:0,shadowX:0,shadowY:0,shadowColor:'#000000',shadowOpacity:.5}};}
 async function render(doc){validate(doc);const base=await image(doc.base),w=base.naturalWidth,h=base.naturalHeight,ops=EPCRasterOps,c=ops.canvas(w,h),ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(base,0,0);
  for(const a of doc.adjustments){if(a.operation==='blur'){const r=Number(a.params?.radius??2);if(!Number.isFinite(r)||r<0||r>40)throw Error('模糊半径无效');const tmp=ops.canvas(w,h),x=tmp.getContext('2d');x.filter=`blur(${r}px)`;x.drawImage(c,0,0);ctx.clearRect(0,0,w,h);ctx.drawImage(tmp,0,0);tmp.width=tmp.height=0;}else{const pixels=ctx.getImageData(0,0,w,h);await ops.filter(pixels,a.operation,a.params);ctx.putImageData(pixels,0,0);}}

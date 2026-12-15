@@ -18,6 +18,10 @@ from PIL import Image
 
 HOST_SHA = 'd37244fc3fb7fc6b69aaf4648a4dec93a99477f02b966eea1a575352c4a946f6'
 RIP_SHA = 'fe02383d03fcecb18be2d57aadcb46ccc1f4a56347d91c947a598d442e2d4e5b'
+# Independently tested in the local-only helper. Never authorize Studio ink
+# control based on this allowlist or combine files across installations.
+HOST_521_SHA = '0d2e58b8d68f3e030df281cfd7796a7fedeeffabd3208e5e7fc9260e08bcac03'
+RIP_521_SHA = '2f870cd1b18f8d2a9e7edffd215d46e087c2687e81b345aa54df23bba23091d3'
 KIND = 'cmyk-30-cells'
 INPUT_SIZE = (605, 400)
 INPUT_DPI = (300, 300)
@@ -187,14 +191,14 @@ class LocalInkExport:
         problems, identities = [], {}
         if not self.helper.is_file():
             problems.append('缺少本机 CMYK 测试组件，请安装包含该功能的完整新版')
-        for label, path, expected in (('host', self.host, HOST_SHA),
-                                      ('rip', self.host_dir / 'ColorEngineAPI.dll', RIP_SHA)):
+        for label, path in (('host', self.host), ('rip', self.host_dir / 'ColorEngineAPI.dll')):
             try:
                 identities[label] = _sha(path)
-                if identities[label] != expected:
-                    problems.append('原版 ' + label + ' 文件版本不匹配，暂不支持本机测试')
             except OSError:
                 problems.append('缺少原版 ' + label + ' 文件，暂不支持本机测试')
+        if len(identities) == 2 and (identities['host'], identities['rip']) not in (
+                (HOST_SHA, RIP_SHA), (HOST_521_SHA, RIP_521_SHA)):
+            problems.append('原版主程序与分色引擎版本不匹配，暂不支持本机测试')
         for name in ('srgb.icc', '720x1440_SML_generic.icm'):
             try:
                 if (self.icc_dir / name).stat().st_size == 0:

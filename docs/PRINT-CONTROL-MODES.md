@@ -93,28 +93,8 @@ SDK 正常文件发送路径把 `FileInfo.fileType` 固定设为 0，经发送�
 
 只读核对当前会话日志，取得了原版已经收到的 4.0.25 固件包信息。下载的 374,738,848 字节文件与原回复 MD5 相符，但目前未提取出文件系统或设备 RIP 程序。所查桌面升级入口发送升级控制 JSON，没有本地解包/解密步骤。没有向打印机请求升级、写固件、启用调试或尝试未知命令。设备接收格式仍是待验证项。
 
-## 证据索引
+## 如何复核本机结果
 
-私有诊断根目录：`D:/PhotoHub-Work/diagnostics/ink-squares-20261201`。
+早期实验包括通道开关、工艺层数、文件传输、内存回调和 30 格分色样张。原始诊断日志、运行标识、程序快照与私人工程留在测试环境，不随项目分发。
 
-- `channel-semantics/verified-summary.json`：开关数值、通道顺序、最终喷点验证。
-- `layer-modes/assertions.json`、`nested-types/results.json`：正确自定义模式、区域层数和无效类型测试。
-- `layer-modes/editor-density-source.json`：固定原版模块中浮点墨量的来源。
-- `rea-controls/final-plane-audit.json`、`evidence-manifest.json`：动态观察及额外的原版文件身份绑定。
-- `transport-controls/sdk-encoding-test-result.json`、`sdk-encoding-artifacts.json`：六组编码测试、隔离状态和文件哈希。
-- `rea-controls/verified-memory-results.json`、`memory-vs-file-pixel-audit.json`：修正后的完整内存输出、普通文件输出和逐像素对照。
-- `layer-modes/input-paths/acceptance-30cells-v2/checks.json`、`audit.json`、`sha256.json`：新直通核心和标准 TAR 的 30 格对照。
-- `method-search/rea-direct-cmyk-final-audit.json`、`rea-direct-cmyk-evidence.json`：独立动态观察和该次最终 PRN 逐区域、逐墨路检查。
-- `method-search/session-log-diagnostics.json`、`session-print-parameter-shapes.json`：脱敏的历史会话核对。私有模块快照及会话材料不得分发。
-- `channel-semantics/firmware-search/CURRENT-FIRMWARE-FINDINGS.md`：当前固件完整性与封装边界，不包含设备可执行的修复。
-
-REA 运行记录：
-
-- `ev_7a4f4fbb614cc54106f29ac85d04f1d36df9c07cc4edb15aaa124f11f330dc62`：单独 C。
-- `ev_e3b0dd4db58c250125482a6e23fe8b11618bf0743db1634be3652a20f0a375c9`：数值 50 不是 50% 处理。
-- `ev_aafa6c86943a6ce1c7273e1454bcbdea3d237f82bff99371803f626c4c766555`：拒绝网络的 SDK 字段编码实验。
-- `ev_960a3fcb947133d38442bdb7241f234ea1cfa5b5b254e85f49d520c9664072d2`：内存头回调返回 8 槽、2464 个数据块完整覆盖 8 层，下一索引错误数为零。
-- `ev_0f4b8e6b6f2df5ad1c06a572e19b9fad5eb6175f71580e9b183131fc4e7f1c48`：拒绝网络的 CMYK TIFF 直通入口及返回成功；最终文件另行解码核验。
-- `ev_02c46a8947ccc06fdee8a239c3b3256c2c72222aa5623c821d2cc9e5b9d5620e`：仅只读核对当前日志相关原版函数代码，与所分析模块快照对应；没有挂钩函数或调用设备方法。
-
-Frida 记录本身未自动绑定原始文件身份，须连同上述额外文件哈希使用。静态反编译、独立本机执行和生产设备行为是三种不同的证据，不能互相替代。
+可按[本机分色实验说明](LOCAL-INK-EXPORT.md)生成固定的 30 格样张，在本机核对各墨版、打印尺寸和关断通道的喷点数。此实验只验证本机生成的文件。验证打印机能否按相同比例出墨，仍需单独进行设备实测。

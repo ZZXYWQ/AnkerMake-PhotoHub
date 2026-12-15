@@ -10,7 +10,14 @@ async function prepare(file,api){
   if(typeof dataUrl!=='string'||!dataUrl.startsWith('data:'+mime+';base64,'))throw Error('原始图片读取失败；未缩小图片');
   const fileName=file.name||'PhotoHub.'+({'image/png':'png','image/jpeg':'jpg','image/webp':'webp'}[mime]);
   if(api)return api('/raster/prepare',{dataUrl,fileName});
-  const image=new Image();image.src=url;await image.decode();
+  // Chromium can reject decode() on a drawable 51k JPEG. Read intrinsic
+  // dimensions from the load event and retain the exact original byte stream.
+  const image=new Image();
+  await new Promise((resolve,reject)=>{
+   image.onload=resolve;
+   image.onerror=()=>reject(Error('原图无法读取，请检查文件是否完整'));
+   image.src=url;
+  });
   const width=image.naturalWidth,height=image.naturalHeight;
   if(!width||!height)throw Error('原图尺寸无效');
   return {dataUrl,width,height,fileName,singleObject:true};

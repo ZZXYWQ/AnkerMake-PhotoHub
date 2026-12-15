@@ -1,11 +1,15 @@
-ZZXlab · AnkerMake PhotoHub 0.8.8.13 Editor12602 公开测试版
+ZZXlab · AnkerMake PhotoHub 0.8.8.15 Studio521 公开测试版 · 未实机打印验证
 
-适配：AnkerMake Studio 5.1.3 / 编辑器 1.26.02 / Windows 10、11 x64。
+适用于 Windows 10/11 x64，编辑器 1.26.02 或 1.25.04。
+AnkerMake Studio 5.2.1 支持按图层调节墨量和分版。平面工艺处理彩色数据、白墨和光油遮罩。
+AnkerMake Studio 5.1.3 保留原有墨路处理和本机实验。两种环境均未完成本版实物验收。
 当前插件界面仅中文；英文界面计划后续推出，没有确定时间。
 所有公开版本为测试版，可能有较多 Bug，不保证及时更新修复。
 
-当前公开安装包：
-ZZXlab-AnkerMake-PhotoHub-0.8.8.13-Editor12602-Win10-Win11-x64-Setup.exe
+公开测试安装包
+ZZXlab-AnkerMake-PhotoHub-0.8.8.15-Studio521-Win10-Win11-x64-Setup.exe
+
+发布页 https://github.com/ZZXYWQ/AnkerMake-PhotoHub/releases/tag/v0.8.8.15
 官方项目：https://github.com/ZZXYWQ/AnkerMake-PhotoHub
 完整功能与验证范围：docs/FEATURES.md；详细安装教程见仓库 docs/新手安装与升级教程.md。
 
@@ -13,8 +17,11 @@ ZZXlab-AnkerMake-PhotoHub-0.8.8.13-Editor12602-Win10-Win11-x64-Setup.exe
 在原版画布使用顶部、左栏和右键 PhotoHub 工具。PSD 主要支持 8 位 RGB/灰度像素层，保留每层位置、透明度和顺序；复杂效果需先栅格化。编辑后应用并使用原版保存。图片限制入口位于普通编辑模式左侧。
 
 逐层 CMYK
-平面图层提供 C、M、Y、K、白墨和光油的比例、渐变设置，也支持按色块拆层。可用墨路取决于原版工艺。卷轴实物已观察到 CMY 与白墨色阶，纯 K 隔离仍待确认；卷轴样张关闭了光油。
-历史零墨路与同次原生输出比较见验证记录，不代表所有材料、工艺、设备都验收通过。
+平面图层提供 C、M、Y、K、白墨和光油的比例、渐变设置，也支持按色块拆层。可用墨路取决于主程序和原版工艺。早期版本卷轴实物已观察到 CMY 与白墨色阶，纯 K 隔离仍待确认。卷轴样张关闭了光油。
+Studio 5.2.1 涉及 K 的设置需逐个工程确认。只有接受黑色可能混入 CMY 时，才在「墨水模式」勾选「本工程接受 K 由 Studio 再分色（可能混彩）」。要保留独立 K 版，请为各层指定墨版，使用「文件 → 导出当前设计的五路墨版…」生成 C、M、Y、K、W 五页灰度 TIFF。
+
+本机 30 格分色实验
+Studio 5.2.1 和 5.1.3 均可在「文件 → 本机 CMYK 测试与导出（实验）」生成固定样张。本次在独立进程中调用 5.2.1 的分色引擎，生成 1452 × 1920 像素的六路 PRN。各格未选墨路的数据均为零，未向打印机传输数据。
 
 超长打印
 必须先横向导入，再在 AnkerMake 内旋转 90°；核对最终宽度、卷长和方向，然后在打印按钮右侧箭头选择“超限图片优化算法”。普通图片使用“原版打印算法（普通图片）”。不要先在外部转成竖图再导入。

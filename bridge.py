@@ -1,4 +1,4 @@
-# AnkerMake PhotoHub 0.8.8 Public Beta. Host 5.1.3 / editor 1.25.04 only.
+# PhotoHub 0.8.8.15. Studio 5.2.1 (editor) / 5.1.3 (legacy native).
 """Local, token-authenticated PhotoCraft bridge. No account/printer APIs."""
 import argparse
 import base64
@@ -26,7 +26,7 @@ from local_relief import LocalRelief
 from native_preview import prepare_preview
 from local_ink_export import LocalInkExport
 
-BUILD_VERSION = '0.8.8.5'
+BUILD_VERSION = '0.8.8.15'
 
 BASE = Path(sys.executable).parent if getattr(sys, 'frozen', False) else Path(__file__).parent
 DATA = Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / 'EufyPhotoCraftBridge'
@@ -284,7 +284,10 @@ class Handler(BaseHTTPRequestHandler):
         if not self.authorized():
             return self.send_json(403, {'error': '本机扩展身份验证失败'})
         if self.path == '/health':
-            return self.send_json(200, {'version': '0.8.8', 'buildVersion': BUILD_VERSION, 'ready': True, 'online': getattr(self.server, 'loader', {}).get('status')})
+            return self.send_json(200, {'version': '0.8.8', 'buildVersion': BUILD_VERSION, 'inkBackend': 'editor' if self.server.ink is None else 'native', 'ready': True, 'online': getattr(self.server, 'loader', {}).get('status')})
+        if self.path.startswith('/ink/') and not self.path.startswith('/ink/local-export/') and self.server.ink is None:
+            state = {'ready': False, 'backend': 'editor', 'error': '当前 Studio 版本未启用原生墨路组件，请使用文件菜单导出五页分色 TIFF。'}
+            return self.send_json(200 if self.path == '/ink/status' else 409, state)
         if self.path == '/ink/local-export/capabilities':
             return self.send_json(200, self.server.local_ink_export.capabilities())
         local_match = re.fullmatch(r'/ink/local-export/jobs/([a-f0-9]{32})(/result)?', self.path)
@@ -316,6 +319,8 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < length <= MAX_BODY:
                 return self.send_json(413, {'error': '请求超过本机桥接内存上限；没有缩小图片'})
             body = json.loads(self.rfile.read(length))
+            if self.path.startswith('/ink/') and not self.path.startswith('/ink/local-export/') and self.server.ink is None:
+                return self.send_json(409, {'error': '当前 Studio 版本未启用原生墨路组件。'})
             if self.path == '/ink/local-export/jobs':
                 return self.send_json(200, self.server.local_ink_export.create(body))
             local_match = re.fullmatch(r'/ink/local-export/jobs/([a-f0-9]{32})/cancel', self.path)
@@ -404,11 +409,13 @@ def main():
                 return
         raise
     server.token, server.headless = config['token'], args.headless_test
-    server.ink = InkController(BASE, config)
+    editor_only = config.get('inkBackend') == 'editor'
+    server.ink = None if editor_only else InkController(BASE, config)
     server.relief = LocalRelief(DATA, read_raster_data_url, BASE / 'models' / 'depth')
     server.local_ink_export = LocalInkExport(BASE, config, DATA)
     if not args.headless_test:
-        server.ink.start()
+        if server.ink is not None:
+            server.ink.start()
         server.loader = start_loader(config)
     server.serve_forever()
 

@@ -484,7 +484,14 @@ function join(parts){const a=new Uint8Array(parts.reduce((n,p)=>n+p.length,0));l
 function chunks(bytes){if(!signature.every((v,i)=>bytes[i]===v))return null;const out=[];for(let i=8;i<bytes.length;){if(i+12>bytes.length)throw Error('PNG 数据不完整');const n=new DataView(bytes.buffer,bytes.byteOffset+i,4).getUint32(0);if(n>limit||i+12+n>bytes.length)throw Error('PNG 区块过大或损坏');const name=String.fromCharCode(...bytes.slice(i+4,i+8));out.push({name,start:i,end:i+12+n,data:bytes.subarray(i+8,i+8+n),checksum:new DataView(bytes.buffer,bytes.byteOffset+i+8+n,4).getUint32(0)});i+=12+n;if(name==='IEND')break;}return out;}
 async function read(src){let bytes;try{bytes=new Uint8Array(await(await fetch(typeof src==='string'?src:src.src)).arrayBuffer());}catch{return null;}const list=chunks(bytes);if(!list)return null;const item=list.find(c=>c.name===type);if(!item)return null;if(crc(join([encoder.encode(type),item.data]))!==item.checksum)throw Error('PhotoHub 可编辑数据校验失败，请保留原文件');if(item.data.length>limit)throw Error('可编辑数据过大');const doc=JSON.parse(decoder.decode(item.data));validate(doc);return doc;}
 function validate(d){if(d?.version!==1||!/^data:image\/png;base64,/.test(d.base||'')||d.mask&&!/^data:image\/png;base64,/.test(d.mask)||!Array.isArray(d.adjustments)||d.adjustments.length>32)throw Error('PhotoHub 可编辑数据格式不受支持');for(const a of d.adjustments)if(!['brightnessContrast','saturation','levels','curves','grayscale','invert','blur','sharpen'].includes(a.operation))throw Error('未知调整类型');}
-async function image(src){const im=new Image();im.src=src;await im.decode();return im;}
+function image(src){
+ return new Promise((resolve,reject)=>{
+  const im=new Image();
+  im.onload=()=>im.naturalWidth&&im.naturalHeight?resolve(im):reject(Error('图层原图尺寸无效'));
+  im.onerror=()=>reject(Error('图层原图无法读取'));
+  im.src=src;
+ });
+}
 function defaults(base){return{version:1,base,mask:null,maskEnabled:true,adjustments:[],effects:{stroke:0,strokeColor:'#000000',shadow:0,shadowX:0,shadowY:0,shadowColor:'#000000',shadowOpacity:.5}};}
 async function render(doc){validate(doc);const base=await image(doc.base),w=base.naturalWidth,h=base.naturalHeight,ops=EPCRasterOps,c=ops.canvas(w,h),ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(base,0,0);
  for(const a of doc.adjustments){if(a.operation==='blur'){const r=Number(a.params?.radius??2);if(!Number.isFinite(r)||r<0||r>40)throw Error('模糊半径无效');const tmp=ops.canvas(w,h),x=tmp.getContext('2d');x.filter=`blur(${r}px)`;x.drawImage(c,0,0);ctx.clearRect(0,0,w,h);ctx.drawImage(tmp,0,0);tmp.width=tmp.height=0;}else{const pixels=ctx.getImageData(0,0,w,h);await ops.filter(pixels,a.operation,a.params);ctx.putImageData(pixels,0,0);}}
@@ -511,17 +518,28 @@ window.EPCLayerDocument.replace=replace;
 /* Keep the complete native source on long-image canvases. No geometry changes. */
 (()=>{'use strict';
 const pending=new WeakMap(),bound=new WeakSet(),previous=new WeakMap();
+const imageProfiles=new Map([
+ ['Image-DPZAKoo6.js','869b7fbdd7aec644ca98543048cfb2e7b44704b1c83f2ac5341c8bf68a6a8bee'],
+ ['Image-B4s742Qa.js','3dda4d55e3cd27c6dafb49fc548f3a52eb9cad91120ba317789ca38cc3519d38'],
+]);
 let verified=false,checking=null,enabled=true,generation=0;
 try{enabled=localStorage.getItem('photohub.fullResolution')!=='false';}catch{}
 async function verify(){
  if(verified)return true;
  if(checking)return checking;
  checking=(async()=>{
-  const url=performance.getEntriesByType('resource').map(r=>r.name).find(u=>{try{const p=new URL(u);return p.origin===location.origin&&p.pathname.endsWith('/Image-DPZAKoo6.js');}catch{return false;}});
-  if(!url)return false;
+  const matches=new Map();
+  for(const {name}of performance.getEntriesByType('resource')){
+   try{
+    const p=new URL(name),file=p.pathname.split('/').pop();
+    if(p.origin===location.origin&&imageProfiles.has(file))matches.set(file,name);
+   }catch{}
+  }
+  if(matches.size!==1)return false;
+  const [[file,url]]=matches;
   const r=await fetch(url,{cache:'force-cache'});if(!r.ok)return false;
   const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',await r.arrayBuffer()))].map(b=>b.toString(16).padStart(2,'0')).join('');
-  verified=hash==='869b7fbdd7aec644ca98543048cfb2e7b44704b1c83f2ac5341c8bf68a6a8bee';
+  verified=hash===imageProfiles.get(file);
   return verified;
  })();try{return await checking;}catch(error){window.EPCFullResolution.lastError=error.message;return false;}finally{checking=null;}
 }
@@ -793,6 +811,11 @@ window.EPCFlatPreview={plan,placement,textureFor,eligible,bind,install,start,sta
 (()=>{'use strict';
 let installed=false,checking=null;
 const stats={resized:0,last:null,legacyResized:0,legacyLast:null};
+// The 1.26 engine moved DataTexture to L. Its I export is a different class.
+const engines=[
+ {name:'3d-engine-core-CWixaQtn.js',hash:'398f5c409fde21947bc048add6850d69f5c63a7f03562a742e6b9de46a000b18',texture:'I'},
+ {name:'3d-engine-core-DrGvb1w7.js',hash:'ea84c3195f14e5617a07e5bcab3f84034fcdc588853ea1cff98d30e92a803971',texture:'L'}
+];
 // Preparing the native preview is asynchronous. Editing layout remains present
 // during preparation; incidental class changes must not cancel that request.
 let enteredPreview=false;
@@ -848,11 +871,21 @@ function limit(){
 async function install(){
  if(installed)return true;if(checking)return checking;
  checking=(async()=>{
-  const url=performance.getEntriesByType('resource').map(e=>e.name).find(u=>{try{return new URL(u).origin===location.origin&&new URL(u).pathname.endsWith('/3d-engine-core-CWixaQtn.js');}catch{return false;}});
-  if(!url)throw Error('原版三维预览模块尚未加载');const response=await fetch(url,{cache:'force-cache'});if(!response.ok)throw Error('三维预览模块读取失败');
+  const matches=new Map();
+  for(const entry of performance.getEntriesByType('resource')){
+   let url;try{url=new URL(entry.name);}catch{continue;}
+   if(url.origin!==location.origin)continue;
+   const profile=engines.find(item=>url.pathname.endsWith('/'+item.name));
+   if(profile)matches.set(url.href,profile);
+  }
+  if(!matches.size)throw Error('原版三维预览模块尚未加载或版本未验证');
+  if(matches.size!==1)throw Error('三维预览模块版本冲突，请重新打开编辑器');
+  const [[url,profile]]=matches;
+  const response=await fetch(url,{cache:'force-cache'});if(!response.ok)throw Error('三维预览模块读取失败');
   const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',await response.arrayBuffer()))].map(b=>b.toString(16).padStart(2,'0')).join('');
-  if(hash!=='398f5c409fde21947bc048add6850d69f5c63a7f03562a742e6b9de46a000b18')throw Error('三维预览模块版本未验证');
-  const module=await import(url);module.c();const prototype=module.I?.prototype;if(!prototype)throw Error('三维高度纹理接口不匹配');
+  if(hash!==profile.hash)throw Error('三维预览模块版本未验证');
+  const module=await import(url);if(typeof module.c!=='function')throw Error('三维预览初始化接口不匹配');
+  module.c();const prototype=module[profile.texture]?.prototype;if(!prototype)throw Error('三维高度纹理接口不匹配');
   if(prototype.__photoHubBoundedPreview){installed=true;return true;}
   let parent=Object.getPrototypeOf(prototype),descriptor;while(parent&&!descriptor){descriptor=Object.getOwnPropertyDescriptor(parent,'image');parent=Object.getPrototypeOf(parent);}
   if(!descriptor?.get||!descriptor?.set)throw Error('三维纹理属性接口不匹配');
@@ -1594,8 +1627,167 @@ window.EPCDeviceCoverage={coverage,covers,coversWhite,applyRGBA,applySpotRecipe,
       if (color) color.canvas.width = color.canvas.height = 0;
     }
   }
-  window.EPCRollContone = {apply, render, backedWhite, translucent, layerPassTag, sampleTranslucent, prepareTranslucent, prepareDtf:prepareTranslucent, remember,
+  window.EPCRollContone = {apply, render, calibrated:(lane,tone)=>tables[lane].subarray(tone*3,tone*3+3), backedWhite, translucent, layerPassTag, sampleTranslucent, prepareTranslucent, prepareDtf:prepareTranslucent, remember,
     expected:layer=>expectedMedia.get(layer)};
+})();
+
+/* 5.2.1 editing backend. Render tonal values into the actual job PNGs before
+ * the host rotates them. The device may still re-separate the RGB carrier.
+ * A native plate proof remains separate from this compatibility path. */
+(() => {
+ 'use strict';
+ const laneBits={cmy:2,k:4,w:8};
+ function samplePlate(q,role,rgba,i){
+  if(role==='cmy')for(let k=0;k<3;k++)q[k]=Math.round(q[k]*(255-rgba[i+k])/255);
+  if(role==='k')q[3]=Math.round(q[3]*(1-(.2126*rgba[i]+.7152*rgba[i+1]+.0722*rgba[i+2])/255));
+ }
+ function processPixel(data,i,policy,n,role,roll){
+  const mapped=role>1, channels=policy.channels||4, max=channels===6?255:100;
+  const rates=policy.rates, j=n*channels;
+  let c,m,y,k;
+  if(mapped){
+   c=rates[j];m=rates[j+1];y=rates[j+2];k=rates[j+3];
+  }else{
+   const neutral=255-Math.max(data[i],data[i+1],data[i+2]);
+   const b=policy.bits?.[n]??15;
+   c=(255-data[i]-neutral)*(rates?rates[j]/max:(b&1?1:0));
+   m=(255-data[i+1]-neutral)*(rates?rates[j+1]/max:(b&2?1:0));
+   y=(255-data[i+2]-neutral)*(rates?rates[j+2]/max:(b&4?1:0));
+   k=neutral*(rates?rates[j+3]/max:(b&8?1:0));
+  }
+  if(roll&&!k&&(!!c+!!m+!!y)===1&&
+     (mapped?role===laneBits.cmy:channels===4||(!rates[j+4]&&!rates[j+5]))){
+   const lane=c?0:m?1:2;
+   const table=window.EPCRollContone.calibrated(lane,Math.round((c+m+y)*100/255));
+   data.set(table,i);
+  }else{
+   data[i]=255-Math.min(255,Math.round(c+k));
+   data[i+1]=255-Math.min(255,Math.round(m+k));
+   data[i+2]=255-Math.min(255,Math.round(y+k));
+  }
+  // Mapped plate values already include object opacity.
+  if(mapped)data[i+3]=255;
+ }
+ async function raster(src,p){
+  const img=await createImageBitmap(await (await fetch(src)).blob());
+  try{
+   if(img.width!==p.width||img.height!==p.height)throw Error('分色图与原版输出尺寸不同，已停止生成');
+   const canvas=document.createElement('canvas');canvas.width=img.width;canvas.height=img.height;
+   const ctx=canvas.getContext('2d',{willReadFrequently:true}),w=img.width,h=img.height;
+   ctx.drawImage(img,0,0);
+   const image=ctx.getImageData(0,0,w,h);
+   return {data:image.data,encode(){ctx.putImageData(image,0,0);return canvas.toDataURL('image/png');},
+    dispose(){canvas.width=canvas.height=0;}};
+  }finally{img.close();}
+ }
+ function recipeCatalog(job){
+  // Reserve existing IDs from the whole job before adding any new recipe.
+  // Otherwise a newly allocated ID can mean something different in a later segment.
+  const list=[];
+  const keys=['subPrintModel','whiteLayerNum','colorLayerNum','varnishLayerNum'];
+  const same=(a,b)=>keys.every(k=>a[k]===b[k]);
+  for(const input of [job.maskList,...job.printLayerData.map(layer=>layer.maskList)]){
+   for(const item of input||[]){
+    const prior=list.find(r=>r.maskId===item.maskId);
+    if(!prior)list.push(item);
+    else if(!same(prior,item))throw Error('工艺遮罩编号冲突');
+   }
+  }
+  const originals=new Map(list.map(r=>[r.maskId,r])),cache=new Map();
+  function select(id,white,gloss,mapped){
+   const key=id*64+mapped*4+(white?2:0)+(gloss?1:0);
+   if(cache.has(key))return cache.get(key);
+   const before=originals.get(id);
+   if(!before)throw Error('原版工艺未登记，已停止输出');
+   const model=before.subPrintModel;
+   if(![0,1,2,3,4,6,7].includes(model))throw Error('当前工艺尚不能调节专色，请恢复 W 和 G 默认值');
+   const c=mapped>1?(mapped&6?Math.max(1,before.colorLayerNum||1):-1):before.colorLayerNum;
+   const w=white&&before.whiteLayerNum>0?before.whiteLayerNum:-1;
+   const g=gloss&&before.varnishLayerNum>0?before.varnishLayerNum:-1;
+   if(c<=0&&w<=0&&g<=0){cache.set(key,0);return 0;}
+   if(c<=0&&w>0&&g>0)throw Error('白墨与光油组合不支持此分版方式');
+   const type=c>0?(g>0?(w>0?7:6):(w>0?(model===3||model===4?4:0):1)):(w>0?3:2);
+   const recipe={...before,subPrintModel:type,colorLayerNum:c,whiteLayerNum:w,varnishLayerNum:g};
+   let result=list.find(r=>same(r,recipe));
+   if(!result){
+    const used=new Set(list.map(r=>r.maskId));let next=1;
+    while(used.has(next))next++;
+    if(next>255)throw Error('原版工艺遮罩已无空闲编号');
+    result={...recipe,maskId:next};list.push(result);
+   }
+   cache.set(key,result.maskId);return result.maskId;
+  }
+  return {select,list};
+ }
+ async function prepare(segments,job,roll){
+  const ink=window.EPCLayerInk,coverage=window.EPCDeviceCoverage;
+  if(!segments.length)throw Error('没有可生成的墨量数据');
+  if(!Array.isArray(job.printLayerData)||job.printLayerData.length!==segments.length)throw Error('墨版数量与打印段不同');
+  const catalog=job.printLayerData.some(layer=>layer.printType===3)?recipeCatalog(job):null;
+  const rewritten=[];
+  for(const [index,part] of segments.entries()){
+   const layer=job.printLayerData?.[index],type=layer?.printType;
+   if(!part.dataUrl||![0,1,2,3].includes(type))throw Error('无法识别当前打印墨版，已停止生成');
+   const p=await ink.readPolicy(part.dataUrl);
+   if(!p?.editorRoles)throw Error('未找到对应图层的墨量数据，请返回画布重新生成');
+   const {width,height,editorRoles:roles,channels,rates}=p;
+   if(!roles.some(Boolean)){rewritten.push(null);continue;}
+   const combined=type===3,process=type===1||combined;
+   const pos=layer.position||[0,0],x0=Math.round(pos[0]),y0=Math.round(pos[1]);
+   if(!Number.isInteger(x0)||!Number.isInteger(y0))throw Error('墨版原点无效');
+   const image=await raster(part.dataUrl,p);
+   let mask;
+   try{
+    if(combined&&part.dataMaskUrl)mask=await raster(part.dataMaskUrl,p);
+    const recipes=combined?catalog:null;
+    const rgb=image.data,ids=mask?.data;
+    let maskChanged=false;
+    for(let n=0,i=0,j=0;n<roles.length;n++,i+=4,j+=6){
+     const role=roles[n];
+     if(!role||p.translucent?.[j]>=2)continue;
+     if(process&&(role!==8||!combined))processPixel(rgb,i,p,n,role,roll);
+     if(channels!==6)continue;
+     const w=rates[j+4],g=rates[j+5];
+     if(w===255&&g===255&&role===1)continue;
+     const x=x0+n%width,y=y0+Math.floor(n/width);
+     const white=coverage.coversWhite(w,x,y),gloss=coverage.covers(g,x,y);
+     if(type===0&&!white)rgb.fill(0,i,i+4);
+     if(type===2&&!gloss)rgb.fill(0,i,i+4);
+     if(!combined)continue;
+     if(!ids)throw Error('未找到专色工艺遮罩，已停止生成');
+     if(!ids[i+3]||!ids[i])continue;
+     if(ids[i]!==ids[i+1]||ids[i]!==ids[i+2])throw Error('原版工艺遮罩编号无效');
+     const next=recipes.select(ids[i],white,gloss,role);
+     if(next!==ids[i]){
+      ids.fill(next,i,i+3);
+      if(!next){ids[i+3]=0;rgb.fill(0,i,i+4);}
+      maskChanged=true;
+     }
+    }
+    let color=image.encode();
+    // Leave the existing translucent code its original independent field.
+    // Other pixels have already been adjusted. Never scale them a second time.
+    if(p.translucent){
+     for(let n=0;n<roles.length;n++)if(roles[n])rates.fill(255,n*6,n*6+6);
+     const packed=window.EPCPlanarInk.pack(rates,width,height);
+     packed.translucent=window.EPCPlanarInk.pack(p.translucent,width,height);
+     packed.translucentMedia=p.translucentMedia;
+     color=await ink.attach(color,packed);
+    }
+    rewritten.push({color,mask:maskChanged?mask.encode():null,recipes:maskChanged?recipes.list:null});
+   }finally{image.dispose();mask?.dispose();}
+  }
+  rewritten.forEach((r,i)=>{
+   if(!r)return;
+   segments[i].dataUrl=r.color;
+   if(r.mask){
+    segments[i].dataMaskUrl=r.mask;
+    job.printLayerData[i].maskList=r.recipes.slice();
+   }
+  });
+  if(catalog&&Array.isArray(job.maskList)&&rewritten.some(r=>r?.mask))job.maskList=catalog.list.slice();
+ }
+ window.EPCEditorInk={samplePlate,processPixel,prepare};
 })();
 
 /* Validate packet pixels and bound drawing; preserve the device job contract. */
@@ -1737,7 +1929,14 @@ async function prepare(file,api){
   if(typeof dataUrl!=='string'||!dataUrl.startsWith('data:'+mime+';base64,'))throw Error('原始图片读取失败；未缩小图片');
   const fileName=file.name||'PhotoHub.'+({'image/png':'png','image/jpeg':'jpg','image/webp':'webp'}[mime]);
   if(api)return api('/raster/prepare',{dataUrl,fileName});
-  const image=new Image();image.src=url;await image.decode();
+  // Chromium can reject decode() on a drawable 51k JPEG. Read intrinsic
+  // dimensions from the load event and retain the exact original byte stream.
+  const image=new Image();
+  await new Promise((resolve,reject)=>{
+   image.onload=resolve;
+   image.onerror=()=>reject(Error('原图无法读取，请检查文件是否完整'));
+   image.src=url;
+  });
   const width=image.naturalWidth,height=image.naturalHeight;
   if(!width||!height)throw Error('原图尺寸无效');
   return {dataUrl,width,height,fileName,singleObject:true};

@@ -1,13 +1,22 @@
 {
-  "installerVersion": "0.8.8.13",
+  "installerVersion": "0.8.8.15",
   "featureVersion": "0.8.8",
-  "hostVersion": "5.1.3",
+  "hostVersion": "5.2.1",
   "editorVersion": "1.26.02",
   "platform": "Windows 10/11 x64",
   "uiLanguage": "zh-CN",
   "englishUi": "planned-no-release-date",
   "channel": "public-beta",
-  "tag": "v0.8.8.13-editor12602-public-beta",
-  "installer": "ZZXlab-AnkerMake-PhotoHub-0.8.8.13-Editor12602-Win10-Win11-x64-Setup.exe",
-  "sha256": "0b4e62734704aac0710124206b760bd215a299c3ea4e5243ff4318222adf2937"
+  "tag": "v0.8.8.15",
+  "installer": "ZZXlab-AnkerMake-PhotoHub-0.8.8.15-Studio521-Win10-Win11-x64-Setup.exe",
+  "sha256": "5fa0638684d16e07ee0de24d6f96912b941ab2d5cfa11dcb437bcb699efcb193",
+  "supportedEditorVersions": [
+    "1.25.04",
+    "1.26.02"
+  ],
+  "supportedHostVersions": [
+    "5.2.1",
+    "5.1.3"
+  ],
+  "physicalPrintTested": false
 }

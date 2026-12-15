@@ -45,6 +45,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.server.commands.append(method)
                 result = {}
                 if method == 'Runtime.evaluate':
+                    if params.get('awaitPromise'):
+                        self.server.plan_lookup = params['expression']
                     result = {'result': {'type': 'function', 'objectId': 'pure'}} if params.get('awaitPromise') else {'result': {'value': {'loaded': [self.server.profile['name']], 'ready': False}}}
                 elif method == 'Debugger.enable':
                     self.frame({'method': 'Debugger.scriptParsed', 'params': {'url': 'https://fixture.invalid/editor/assets/' + self.server.profile['name'], 'scriptId': 'source'}})
@@ -87,6 +89,8 @@ class NativeRasterTests(unittest.TestCase):
                         else:
                             self.assertEqual(native.patch_native_import(url), 'ready')
                     self.assertEqual(server.commands[-3:], ['Debugger.removeBreakpoint', 'Debugger.resume', 'Debugger.disable'])
+                    exported = 'b' if profile['name'] == 'i18n-CCHftJFY.js' else 'v'
+                    self.assertTrue(server.plan_lookup.endswith('.then(m=>m.' + exported + ')'))
                     self.assertNotIn('Page.reload', server.commands)
                 finally:
                     server.shutdown()

@@ -9,6 +9,15 @@
   box.style.cssText='font:inherit;color:inherit;border-top:1px solid #e8e8e8;margin-top:12px;padding-top:12px';
   box.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><span>当前图层墨量</span><button type="button" data-all style="font:inherit;border:0;background:transparent;color:#777;cursor:pointer">全选</button></div><div data-channels style="display:flex;gap:14px;align-items:center"></div><div data-note role="status" style="font-size:11px;color:#888;line-height:1.6;margin-top:9px">正在连接墨路组件…</div><div style="font-size:11px;color:#888;line-height:1.6;margin-top:4px">仅保存当前图层的测试设置。正式打印尚未接通这些独立比例；0%–100% 的数据验证请使用“文件 → 本机 CMYK 测试与导出（实验）”。</div>';
   const note=box.querySelector('[data-note]'),legacyHelp=box.lastElementChild,inputs=[];
+  let consent;
+  if(window.__EPC_CONFIG?.inkBackend==='editor'){
+   const line=document.createElement('label');
+   line.style.cssText='display:flex;align-items:flex-start;gap:6px;margin:8px 0;font-size:12px;line-height:1.5';
+   consent=document.createElement('input');consent.type='checkbox';
+   consent.onchange=()=>layer.allowComposite(consent.checked);
+   line.append(consent,'本工程接受 K 由 Studio 再分色（可能混彩）');
+   box.append(line);
+  }
   const plateRow=document.createElement('label'),plateSelect=document.createElement('select');
   plateRow.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px';
   plateRow.textContent='图层分版';plateSelect.setAttribute('aria-label','当前图层对应的墨版');
@@ -293,12 +302,18 @@
     if(alphaOption)alphaOption.disabled=translucent;
    }
    box.querySelector('[data-all]').disabled=disabled||(!translucent&&allowed!==plateChannels.auto);
-   if(!pending)note.textContent=!o?'请选择单个图层。':!current?.layerPolicySupported?'逐图层墨路组件尚未就绪，请安装对应更新。':translucent==='dtf'?'当前图层使用 DTF 半透明，保护光油沿用原版覆盖。':translucent?'当前图层使用半透明，W 调节白底覆盖上限。':allowed===plateChannels.auto?message({...current,mask:layer.value(o)}):'此图层只写入 '+allowed+' 墨版。重叠处保留其他墨版；卷轴实印尚未验证。';
+   if(!pending&&(!consent||!o))note.textContent=!o?'请选择单个图层。':!current?.layerPolicySupported?'逐图层墨路组件尚未就绪，请安装对应更新。':translucent==='dtf'?'当前图层使用 DTF 半透明，保护光油沿用原版覆盖。':translucent?'当前图层使用半透明，W 调节白底覆盖上限。':allowed===plateChannels.auto?message({...current,mask:layer.value(o)}):'此图层只写入 '+allowed+' 墨版。重叠处保留其他墨版；卷轴实印尚未验证。';
+   if(consent){
+    const plan=layer.editorPlan();
+    consent.checked=!!plan.allowed;
+    consent.parentElement.style.display=plan.black?'flex':'none';
+    if(!pending&&o&&!note.textContent.startsWith('兼容分色'))note.textContent='兼容分色 · 比例应用到彩图与工艺遮罩。设备会再次分色，不能保证物理单墨路。独立墨版可从文件菜单导出。';
+   }
   }
   function message(s){if(s.fault)return '本机墨路组件错误（'+s.fault+'）。';if(s.busy)return '本机正在处理数据，设置已锁定。';const rates=readRates(selected());return '图层设置：'+['C','M','Y','K'].map((name,i)=>name+' '+(s.mask&1<<i?rates[i]:0)+'%').join(' · ')+'。正式打印尚未接通独立比例；本机测试请用“文件”菜单。';}
   async function read(){
    if(pending||disposed)return;pending=true;
-   statusRequest=(async()=>{try{current=await api('/ink/status');if(current.mask!==15&&!current.busy)current=await api('/ink/mask',{mask:15});}catch(e){current=null;note.textContent=e.message+'，点击此处重试。';}})();
+   statusRequest=(async()=>{try{current=await (layer.readSettings?.()??api('/ink/status'));if(current.backend!=='editor'&&current.mask!==15&&!current.busy)current=await api('/ink/mask',{mask:15});}catch(e){current=null;note.textContent=e.message+'，点击此处重试。';}})();
    render();
    try{await statusRequest;}finally{statusRequest=null;pending=false;lastRead=Date.now();render();}
   }

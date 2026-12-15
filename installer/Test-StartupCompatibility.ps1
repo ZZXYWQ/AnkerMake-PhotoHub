@@ -37,6 +37,20 @@ function Run([string]$Action,[bool]$Dry=$false,[bool]$Fail=$false){
 SaveManifest
 Run Install $true $true
 if(Test-Path -LiteralPath $support){throw 'Unverified ABI created support files'}
+$spec.inkBackend='editor'
+$spec.compatibleHosts=@{'legacy'=@{supportedHostSha256=$spec.supportedHostSha256;nativeInkSha256=$spec.nativeInkSha256;nativeInkAbiVerified=$true}}
+SaveManifest
+Run Install $true $true
+$spec.compatibleHosts.legacy.supportedHostSha256='a'*64
+$pin=$spec.nativeInkSha256
+$spec.nativeInkSha256='b'*64
+SaveManifest
+Run Install $true $true
+$spec.nativeInkSha256=$pin
+SaveManifest
+Run Install $true
+$spec.Remove('inkBackend')
+$spec.Remove('compatibleHosts')
 $spec.nativeInkAbiVerified=$true;SaveManifest
 Run Install $true
 if(Test-Path -LiteralPath $support){throw 'Dry run created support directory'}

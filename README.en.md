@@ -8,13 +8,15 @@
 
 PhotoHub is an unofficial Windows plugin. It adds image editing, layered PSD import, contour tools, per-layer ink-channel testing, oversized-image printing optimizations, and local AI relief or stroke-texture generation while retaining the host's account and printing workflow.
 
-**Current public installer: 0.8.8.13 Editor12602 Public Beta** (feature version 0.8.8). Requires **AnkerMake Studio 5.1.3 / editor 1.26.02 / Windows 10 or 11 x64**. Other host/editor versions, ARM64 and 32-bit Windows are unsupported. Not every Windows build has been tested.
+**0.8.8.15 Studio521 Public Beta · No physical print tests** · **Windows 10/11 x64** · **AnkerMake Studio 5.2.1 or 5.1.3** · **Editor 1.26.02 or 1.25.04**
 
-Installation, cold start, menus and the process panel were verified. The online print modules have changed. Per-layer ink, process composition, semi-transparency and oversized printing still require end-to-end validation on this editor.
+[Download the Windows installer](https://github.com/ZZXYWQ/AnkerMake-PhotoHub/releases/download/v0.8.8.15/ZZXlab-AnkerMake-PhotoHub-0.8.8.15-Studio521-Win10-Win11-x64-Setup.exe) · [Release page](https://github.com/ZZXYWQ/AnkerMake-PhotoHub/releases/tag/v0.8.8.15) · [Test results](docs/RELEASE-0.8.8.15.md) · [Setup](#download-install-and-update)
 
-**Semi-transparency is still experimental.** Physical roll samples showed CMY and white steps. Pure K isolation remains unconfirmed. [Test results and earlier bugs](docs/RELEASE-0.8.8.12.md#english-test-results)
+> **No physical print was made with this build.** Testing sent no job to a printer and used no ink. Studio may separate black again, so **a K-only setting cannot guarantee that the printer will use black ink alone**. Midtone white coverage, translucent fades, long-roll output and camera correction accuracy still require physical testing. Try a small sample first.
 
-> **The plugin UI is currently Chinese only. An English UI is planned for a later release, with no announced date. This English README does not mean the application already has an English interface.**
+This release adds support for Studio 5.2.1 while keeping the existing ink workflow for 5.1.3. It fixes reversed PSD layer order on import and checks for settings that would be lost when layers are rendered together.
+
+> **The plugin interface is currently available in Chinese only.** An English interface is planned, with no release date yet.
 >
 > All public releases are test builds. They may contain many bugs and have no guaranteed update or fix schedule. Back up designs and test copies before production use.
 
@@ -25,29 +27,51 @@ Installation, cold start, menus and the process panel were verified. The online 
 | Edit images on the canvas | New images, brushes, eraser, magic wand, rectangle/ellipse/lasso selections, feathering, masks, clone/sample repair, gradients, levels, curves and basic filters |
 | Bring PSD layers into print preparation | Pixel layers retain position, opacity and order; assign techniques and ink channels independently |
 | Combine layered techniques | Overlap mode, top-surface mode and a semi-transparent-pixel ignore option |
-| Test individual ink channels | Enable C, M, Y and K separately or in combinations per layer; per-layer percentage controls are experimental |
+| Test individual ink channels | Select C, M, Y and K independently per layer, adjust percentages and export five grayscale plates for inspection |
 | Work with contours | Boundary detection, image-to-contour conversion, node editing, drawing, simplification and smoothing |
 | Prepare oversized roll images | Retain the original source pixels; choose the original printing path for ordinary images or the optimized path for oversized images |
 | Generate relief locally | Bundled CPU models for AI Depth and AI Stroke Texture, chosen one at a time; four traditional modes remain available |
+| Correct camera photos | Save separate dot-grid profiles for the large and mini plates |
 | Use familiar menus | Top, left-side and native context-menu extensions in ordinary editing mode |
 
-PSD support mainly covers 8-bit RGB/grayscale pixel layers. Text, smart objects and complex effects may need rasterization. Sample repair is not generative fill; AI depth is relative, not measured geometry. See the [complete feature inventory and limitations (Chinese)](docs/FEATURES.md).
+**PSD layer order** is now preserved for new imports, including layers inside groups. If a background obscures the artwork in an older design, back it up and reimport the original PSD. PhotoHub leaves existing projects in their saved order. Use 8-bit RGB or grayscale pixel layers. Text, smart objects and complex effects may require rasterization.
 
-## Long-roll printing: tested workflow
+Sample repair uses pixels from your image. AI depth estimates relative depth. See the [complete feature inventory and limitations (Chinese)](docs/FEATURES.md).
+
+## Ink controls in Studio 5.2.1
+
+For flat designs, PhotoHub adjusts color data and the white and varnish masks. If layers in a group have conflicting ink settings, or a plate overlap could erase the underlying color, print preparation stops with a message. Ungroup the layers or assign a plate to each overlapping layer as requested.
+
+- To inspect a separate black plate, assign a plate to each printable layer. Select **文件 → 导出当前设计的五路墨版…** to export a five-page grayscale TIFF in C, M, Y, K, W order.
+- If you accept that Studio may add CMY to black, open **墨水模式** (Ink Mode) and select **本工程接受 K 由 Studio 再分色（可能混彩）**. This choice applies only to the current project. Keep the separate plates if you require pure K.
+
+The [local 30-patch test](docs/LOCAL-INK-EXPORT.md) used the Studio 5.2.1 color engine to produce a 1452 × 1920 six-channel PRN file. Every unselected channel was zero in each test patch. This check covers the local file only. It cannot establish which inks the printer will actually use.
+
+Earlier roll samples showed CMY and white steps. Semi-transparent fades were still visibly uneven. These results come from [earlier versions](docs/RELEASE-0.8.8.12.md#english-test-results) and have yet to be reproduced on this build.
+
+## Camera photo correction
+
+In **窗口 → 相机校准**, select the large or mini plate and create a dot grid at the measured size. Crop a straight-on photo to the calibration area with every dot visible. Keep the same framing, camera position, resolution and material height when applying the correction. Each plate has its own saved profile.
+
+Only the photo inside the grid is corrected. The outer margin is transparent. This leaves the live camera feed and firmware unchanged. Tests used synthetic grids. Physical accuracy on both plates remains unverified. See the [0.8.8.14 calibration notes](docs/RELEASE-0.8.8.14.md).
+
+## Preparing long-roll images
 
 **Import the original image horizontally, then rotate it 90° inside AnkerMake Studio.** Check the final print width, roll length, proportions and orientation. In the arrow menu beside the black Print button, select **超限图片优化算法** (oversized-image optimized algorithm), then follow the host's print preparation workflow.
 
 Do not rotate the image vertically in another editor before importing it. Direct vertical oversized import remains unreliable in this public version. Flat printing does not require generating a relief map.
 
-**User-confirmed physical result:** *Along the River During the Qingming Festival* was flat-printed at approximately **8 metres long × 300 mm wide** using horizontal import and rotation inside Studio. This is a report of that specific completed print, not independent validation of every image, orientation, technique or device. It does not validate relief printing.
+**Historical print result** — On November 30, 2026, a user confirmed a completed flat print of *Along the River During the Qingming Festival* at approximately **8 metres long × 300 mm wide** using horizontal import and rotation inside Studio. That result covers the earlier flat print only. Long-roll and relief output remain unverified on 0.8.8.15.
 
 The tiled flat preview is improved but is still bounded by graphics memory and is not a 1:1 display of every original pixel. Historical automated checks and physical printing results are described separately in the [verification record](docs/verification-0.8.7.4.md).
 
 ## Download, install and update
 
-Download the single EXE from the [0.8.8.13 public beta release](https://github.com/ZZXYWQ/AnkerMake-PhotoHub/releases/tag/v0.8.8.13-editor12602-public-beta):
+Use the single EXE from the [0.8.8.15 public beta release](https://github.com/ZZXYWQ/AnkerMake-PhotoHub/releases/tag/v0.8.8.15).
 
-`ZZXlab-AnkerMake-PhotoHub-0.8.8.13-Editor12602-Win10-Win11-x64-Setup.exe`
+[`ZZXlab-AnkerMake-PhotoHub-0.8.8.15-Studio521-Win10-Win11-x64-Setup.exe`](https://github.com/ZZXYWQ/AnkerMake-PhotoHub/releases/download/v0.8.8.15/ZZXlab-AnkerMake-PhotoHub-0.8.8.15-Studio521-Win10-Win11-x64-Setup.exe)
+
+The installer checks Studio, its matching color engine and the editor files. Other host or editor versions, ARM64 and 32-bit Windows are unsupported. Individual Windows builds have not all been tested.
 
 1. Obtain the UV edition of Studio from the [official download page](https://www.eufymake.com/eufymake-studio). Check the installed Studio and editor versions against the requirements above; the official download may change over time. Do not force an unsupported version.
 2. Wait for printing to finish, save the design, make a backup, and fully exit Studio.
@@ -57,7 +81,7 @@ Download the single EXE from the [0.8.8.13 public beta release](https://github.c
 
 The installer includes the required runtime and two AI models. End users do not need Python, Node.js, ComfyUI, a separate image editor, or a source build. It does not include Studio, host DLLs, ICC profiles, accounts or sample PSD files. The embedded editor is obtained/updated by Studio, not downloaded from this repository. A host update may require a new compatibility release.
 
-For screenshots-free step-by-step setup, editor version checks and troubleshooting, see the [installation and upgrade guide (Chinese)](docs/新手安装与升级教程.md).
+For step-by-step setup, editor version checks and troubleshooting, see the [installation and upgrade guide (Chinese)](docs/新手安装与升级教程.md).
 
 ## Uninstall
 

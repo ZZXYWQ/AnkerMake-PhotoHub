@@ -30,7 +30,21 @@ PROFILES.append({
                  new.replace('gUe', 'BUe').replace('kC=async', 'TC=async')]
                 for old, new in PROFILE['patches']],
 })
-REVISION = '1.25-native-raster-2'
+# The 1.26.02 build exports its preflight size predicate as b. Export v
+# is a different function in this module. Keep the original image decoder
+# and DPI handling from this same build when full-size import is enabled.
+PROFILES.append({
+    'name': 'i18n-CCHftJFY.js',
+    'sha256': '424ab6fabd80dbf2d3000b1de09216617697f5becfb41513335645318c1df290',
+    'symbols': {
+        'checker': 'IWe', 'checker_end': 'LWe', 'resize': 'SC', 'plan': 'bWe',
+        'size': 'bPe', 'read_size': 'S4', 'importer': 'WWe', 'plan_export': 'b',
+        'initializers': 'C4();MC();LWe();KWe();',
+    },
+    'patches': [[term.replace('gUe', 'bWe').replace('kC=async', 'SC=async').replace('Z$()', 'Y$()')
+                 for term in pair] for pair in PROFILE['patches']],
+})
+REVISION = '1.26-native-raster-3'
 
 
 def patch_expression(raw):
@@ -43,6 +57,11 @@ def patch_expression(raw):
         if source.count(old) != 1:
             raise ValueError('Native import patch anchor mismatch')
     names = profile['symbols']
+    size_reader = names.get('read_size', 'D4')
+    anchors = (names['plan'] + ' as ' + names.get('plan_export', 'v') + ',',
+               size_reader + '=(e,t)=>', names['size'] + '=async e=>')
+    if any(source.count(anchor) != 1 for anchor in anchors):
+        raise ValueError('Native image sizing anchor mismatch')
     head = 'async function ' + names['checker'] + '('
     tail = 'var ' + names['checker_end'] + '='
     if source.count(head) != 1 or source.count(tail) != 1:
@@ -60,7 +79,7 @@ def patch_expression(raw):
             + names['plan'] + "=(...args)=>window.__EUFY_PHOTOCRAFT_LARGE_IMAGES===true?false:oldPlan(...args);"
             + check + ";" + names['checker'] + "=PHNativeCheck;"
             + names['size'] + "=async e=>{if(window.__EUFY_PHOTOCRAFT_LARGE_IMAGES!==true)return oldSize(e);"
-            "const size=await D4(e);if(!size)return null;return {...size,url:e}};"
+            "const size=await " + size_reader + "(e);if(!size)return null;return {...size,url:e}};"
             "window.__EPC_NATIVE_IMPORT_FILE=file=>" + names['importer'] + "({isDrop:true,selectFile:[file]});"
             "window.__EPC_NATIVE_RASTER_PATCH=" + json.dumps(REVISION) + ";return true})()")
 
@@ -129,7 +148,8 @@ def patch_native_import(websocket_url):
                 script = candidates[0]
                 result = call('Debugger.getScriptSource', {'scriptId': script['scriptId']})
                 expression = patch_expression(result.get('scriptSource', '').encode('utf-8'))
-                function = call('Runtime.evaluate', {'expression': 'import(' + json.dumps(script['url']) + ').then(m=>m.v)', 'awaitPromise': True})
+                plan_export = profile['symbols'].get('plan_export', 'v')
+                function = call('Runtime.evaluate', {'expression': 'import(' + json.dumps(script['url']) + ').then(m=>m.' + plan_export + ')', 'awaitPromise': True})
                 object_id = function.get('result', {}).get('objectId')
                 if not object_id:
                     raise ValueError('Native pure sizing function unavailable')

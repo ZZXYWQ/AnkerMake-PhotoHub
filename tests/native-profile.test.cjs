@@ -4,7 +4,7 @@ let source=fs.readFileSync(path.join(__dirname,'../psd-src/composition-native.js
 let checked=0;
 for(const [name,sha]of Object.entries(window.expected)){if(!fs.existsSync(path.join(folder,name)))continue;checked++;const original=fs.readFileSync(path.join(folder,name),'utf8');assert.equal(crypto.createHash('sha256').update(original).digest('hex'),sha);const compiled=window.testCompile(name,original,'https://fixture.invalid/assets/'+name),check=spawnSync(process.execPath,['--check','--input-type=module'],{input:compiled,encoding:'utf8',windowsHide:true});assert.equal(check.status,0,check.stderr);assert.throws(()=>window.testCompile(name,original.replace(name.startsWith('Print')?'let t=Math.ceil(v),n=Math.ceil(y),r=a.getCanvas(t,n)':name.startsWith('printCanvas')?'if(t!==g.GLOSS&&t!==g.GILD&&!e.textureType)continue;':'o.reverse(),t.rollSegmentSizes&&t.rollSegmentSizes.reverse();','/* missing required anchor */'),'https://fixture.invalid/assets/'+name),/校验失败/);}
 assert.equal(checked,3,'fixture must contain one complete supported module set');
-console.log('PASS exact 1.25.04 native modules: SHA256, every patch count, modified ES module syntax including single-ink policy attachments');
+console.log('PASS exact pinned native modules: SHA256, every patch count, modified ES module syntax including single-ink policy attachments');
 
 (async()=>{
  for(const names of [['unknown-native-gray.js'],['printCanvasUtil-BGHFT_Zz.js','printCanvasUtil-BJGZdxl9.js']]){

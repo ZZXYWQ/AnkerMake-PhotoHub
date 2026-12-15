@@ -1,17 +1,28 @@
 /* Keep the complete native source on long-image canvases. No geometry changes. */
 (()=>{'use strict';
 const pending=new WeakMap(),bound=new WeakSet(),previous=new WeakMap();
+const imageProfiles=new Map([
+ ['Image-DPZAKoo6.js','869b7fbdd7aec644ca98543048cfb2e7b44704b1c83f2ac5341c8bf68a6a8bee'],
+ ['Image-B4s742Qa.js','3dda4d55e3cd27c6dafb49fc548f3a52eb9cad91120ba317789ca38cc3519d38'],
+]);
 let verified=false,checking=null,enabled=true,generation=0;
 try{enabled=localStorage.getItem('photohub.fullResolution')!=='false';}catch{}
 async function verify(){
  if(verified)return true;
  if(checking)return checking;
  checking=(async()=>{
-  const url=performance.getEntriesByType('resource').map(r=>r.name).find(u=>{try{const p=new URL(u);return p.origin===location.origin&&p.pathname.endsWith('/Image-DPZAKoo6.js');}catch{return false;}});
-  if(!url)return false;
+  const matches=new Map();
+  for(const {name}of performance.getEntriesByType('resource')){
+   try{
+    const p=new URL(name),file=p.pathname.split('/').pop();
+    if(p.origin===location.origin&&imageProfiles.has(file))matches.set(file,name);
+   }catch{}
+  }
+  if(matches.size!==1)return false;
+  const [[file,url]]=matches;
   const r=await fetch(url,{cache:'force-cache'});if(!r.ok)return false;
   const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',await r.arrayBuffer()))].map(b=>b.toString(16).padStart(2,'0')).join('');
-  verified=hash==='869b7fbdd7aec644ca98543048cfb2e7b44704b1c83f2ac5341c8bf68a6a8bee';
+  verified=hash===imageProfiles.get(file);
   return verified;
  })();try{return await checking;}catch(error){window.EPCFullResolution.lastError=error.message;return false;}finally{checking=null;}
 }

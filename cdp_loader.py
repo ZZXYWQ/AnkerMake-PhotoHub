@@ -1,4 +1,4 @@
-# AnkerMake PhotoHub 0.8.5 Public Beta. Host 5.1.3 / editor 1.25.04; unknown builds are not supported.
+# PhotoHub 0.8.8.15. Studio 5.2.1 (editor) / 5.1.3 (legacy native).
 """Inject only the fixed local extension bootstrap into original editor pages.
 
 Uses the host's supported loopback CDP switch. Does not read cookies, storage,
@@ -38,7 +38,10 @@ def allowed_editor(url):
 def bootstrap(config):
     if not re.fullmatch(r'[0-9a-f]{64}', config.get('token', '')) or config.get('port') != 19847:
         raise ValueError('Invalid extension configuration')
-    safe = json.dumps({'token': config['token'], 'port': 19847}, separators=(',', ':'))
+    public = {'token': config['token'], 'port': 19847}
+    if config.get('inkBackend') == 'editor':
+        public['inkBackend'] = 'editor'
+    safe = json.dumps(public, separators=(',', ':'))
     domains = json.dumps(sorted(HOSTS))
     return """(()=>{const u=new URL(location.href);if(u.protocol!=='https:'||!@@DOMAINS@@.includes(u.hostname)||(u.port&&u.port!=='443')||!/^\\/(?:editor|apps\\/2dEditor)(?:\\/|$)/.test(u.pathname))return false;Object.assign(window.__EPC_CONFIG||(window.__EPC_CONFIG={}),@@CONFIG@@);if(window.__EPC_DISCOVERY)return true;const pending=window.__EPC_CDP_PENDING;if(window.__EPC_CDP_LOADING&&pending?.script?.isConnected&&Date.now()-pending.started<15000)return true;pending?.script?.remove();window.__EPC_CDP_LOADING=true;const s=document.createElement('script');window.__EPC_CDP_PENDING={script:s,started:Date.now()};s.src='http://127.0.0.1:19847/integration.js?load='+Date.now();s.onload=()=>{if(window.__EPC_CDP_PENDING?.script===s){window.__EPC_CDP_LOADING=false;delete window.__EPC_CDP_PENDING}};s.onerror=()=>{if(window.__EPC_CDP_PENDING?.script===s){window.__EPC_CDP_LOADING=false;delete window.__EPC_CDP_PENDING}s.remove()};(document.head||document.documentElement).appendChild(s);return true})()""".replace('@@DOMAINS@@', domains).replace('@@CONFIG@@', safe)
 

@@ -10,7 +10,9 @@ self.onmessage=({data:buffer})=>{
   const psd=readPsd(buffer,{useImageData:true,skipCompositeImageData:true,skipThumbnail:true,throwForMissingFeatures:false});
   const layers=[],unsupported=[],skipped=[];
   function visit(nodes,parentHidden=false,prefix=''){
-   for(const l of [...(nodes||[])].reverse()){
+   // ag-psd lists siblings from background to foreground. Studio's
+   // addImageByDpi appends to that same paint order, including within groups.
+   for(const l of nodes||[]){
     const name=prefix+(l.name||'未命名图层'),hidden=parentHidden||!!l.hidden;
     if(l.clipping||l.adjustment||l.effects||l.vectorMask||l.vectorStroke||l.vectorFill||l.filterEffects||l.blendMode&&!['normal','pass through'].includes(l.blendMode))unsupported.push(name+'：混合模式、剪贴、矢量或图层效果需先栅格化');
     if(l.children){if((l.opacity??1)!==1||l.mask)unsupported.push(name+'：组透明度或组蒙版需先合并');visit(l.children,hidden,name+' / ');continue;}

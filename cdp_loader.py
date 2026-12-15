@@ -1,4 +1,4 @@
-# PhotoHub 0.8.8.15. Studio 5.2.1 (editor) / 5.1.3 (legacy native).
+# PhotoHub 0.8.8.16. Studio 5.2.1 (editor) / 5.1.3 (legacy native).
 """Inject only the fixed local extension bootstrap into original editor pages.
 
 Uses the host's supported loopback CDP switch. Does not read cookies, storage,

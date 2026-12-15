@@ -25,7 +25,7 @@
   return nativeImport(file);
  }
  async function importPSD(file,widthMm=100){if(!file)throw Error('请选择 PSD 文件');const result=await window.EPCPSD.importFile(file,{editor,host,status,finish,save:dataUrl=>api('/artifacts',{dataUrl}),widthMm});window.__EPC_LAST_PSD_IMPORT=result;return result;}
- function nativeTool(text){const item=[...document.querySelectorAll('.menu-list .menu-item')].find(e=>e.querySelector('.menu-item-text')?.textContent.trim()===text);if(!item)throw Error('当前页面未找到原版'+text+'入口');item.click();}
+ function nativeTool(text){const item=[...document.querySelectorAll('.menu-list .menu-item')].find(e=>{const label=e.querySelector('.menu-item-text')?.textContent.trim();return label===text||window.EPCi18n?.matches(text==='图层'?'layers':'text',label);});if(!item)throw Error('当前页面未找到原版'+text+'入口');item.click();}
  async function boot(){await Promise.all([component('native-ui.js','EPCNativeUI'),component('context-menu.js','EPCContextMenu'),component('raster-tools.js','EPCRaster'),component('contours.js','EPCContours'),component('contour-host.js','EPCContourHost'),component('canvas-contours.js','EPCCanvasContours'),component('local-ink-export.js','EPCLocalInkExport')]);
  const inkReady=component('ink-layer.js','EPCLayerInk').then(()=>component('ink-control.js','EPCInkControl')).then(control=>control.install({api,host,status}));
  if(cfg.inkBackend==='editor')await inkReady;else inkReady.catch(e=>status(e.message));
@@ -450,7 +450,7 @@ function installUI({host,status}){
  let mounted=null;
  const message=box.querySelector('[data-message]'),semi=box.querySelector('[data-semi]');
  function update(){
-  const preview=visiblePreview(),layers=[...document.querySelectorAll('.menu-list .menu-item.active')].some(e=>e.querySelector('.menu-item-text')?.textContent.trim()==='图层');
+  const preview=visiblePreview(),layers=[...document.querySelectorAll('.menu-list .menu-item.active')].some(e=>{const s=e.querySelector('.menu-item-text')?.textContent.trim();return s==='图层'||window.EPCi18n?.matches('layers',s);});
   const target=preview?.querySelector('[class*="_layersBox_"]')||(!preview&&layers&&document.body.classList.contains('epc-native-layout')?document.querySelector('[class*="_layer_container_"]'):null);
   if(target&&box.parentElement!==target){mounted?.removeAttribute('data-epc-composition-host');mounted?.style.removeProperty('--epc-layer-top');target.append(box);mounted=target;}
   if(target&&!preview){target.setAttribute('data-epc-composition-host','edit');target.style.setProperty('--epc-layer-top',Math.max(0,target.getBoundingClientRect().top)+'px');}
@@ -483,7 +483,7 @@ function installUI({host,status}){
  box.querySelector('input').onchange=e=>change({ignoreSemi:e.target.checked});
  const printGuard=e=>{
   const button=e.target.closest?.('button,[role="button"]');
-  if(!button||! /^(打印|开始打印|Print|Start Printing)$/i.test(button.textContent.trim()))return;
+  if(!button||!(/^(打印|开始打印|Print|Start Printing)$/i.test(button.textContent.trim())||window.EPCi18n?.matches('print',button.textContent)))return;
   const issues=[];
   if(working)issues.push('工艺正在重算');
   if(window.__EPC_CONFIG?.inkBackend==='editor'){

@@ -3,13 +3,18 @@ description: 报告 PhotoHub 公开测试版的问题（不要上传账号或私
 body:
   - type: markdown
     attributes:
-      value: 当前推荐 PhotoHub 0.8.8.15 Studio521（功能版本 0.8.8），适配 AnkerMake Studio 5.2.1 或 5.1.3、编辑器 1.26.02 或 1.25.04 和 Windows 10/11 x64。本版本未实机打印验证。其他宿主/编辑器版本不在本次测试范围；旧版本问题请注明实际版本。所有公开版本均为测试版，不保证及时更新或修复。当前界面仅中文，英文界面计划后续推出，暂无时间表。不要上传令牌、账号资料、私有 PSD 或抓包。
+      value: 当前推荐 PhotoHub 0.8.8.16 Languages（功能版本 0.8.8），适配 AnkerMake Studio 5.2.1 或 5.1.3、编辑器 1.26.02 或 1.25.04 和 Windows 10/11 x64。本版本未实机打印验证。其他宿主/编辑器版本不在本次测试范围；旧版本问题请注明实际版本。所有公开版本均为测试版，不保证及时更新或修复。插件支持 13 种界面语言，默认跟随 Studio。点击顶部地球图标可单独选语言或切回「跟随 Studio」。安装向导独立选择语言。部分诊断信息可能仍显示中文，译文尚未全部经过母语使用者校对。不要上传令牌、账号资料、私有 PSD 或抓包。
   - type: input
     id: versions
     attributes:
       label: 插件、宿主、编辑器与 Windows 版本
     validations:
       required: true
+  - type: input
+    id: language
+    attributes:
+      label: 语言或翻译问题（可选）
+      description: 请注明 Studio 语言、插件选择的语言或是否跟随 Studio，若发生在安装过程中请注明向导语言。
   - type: textarea
     id: steps
     attributes:

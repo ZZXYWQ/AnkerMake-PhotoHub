@@ -32,7 +32,7 @@ mark = fit_wordmark((164,110), .88)
 banner.paste(mark, (0,22), mark)
 draw = ImageDraw.Draw(banner)
 font = 'C:/Windows/Fonts/seguisb.ttf'
-for text,y,size,color in [('AnkerMake',170,14,'white'),('PhotoHub',194,18,'white'),('0.8.7.4 BETA',284,10,'#ffff00')]:
+for text,y,size,color in [('AnkerMake',170,14,'white'),('PhotoHub',194,18,'white'),('PUBLIC BETA',284,10,'#ffff00')]:
     draw.text((15,y),text,font=ImageFont.truetype(font,size),fill=color)
 banner.save(root / 'wizard.bmp')
 (root/'ZZXLAB.svg').write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><title>ZZXlab original handwritten yellow and cyan wordmark</title><image href="ZZXLAB.png" width="512" height="512"/></svg>\n',encoding='utf8')

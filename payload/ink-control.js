@@ -109,16 +109,16 @@
    else if(!issue&&!active&&(medium==='dtf'||Number(o?.subPrintModel)===111))issue='当前使用贴纸工艺，可选「DTF 半透明」联动彩墨和白底。';
    else if(!issue&&active==='standard'&&medium==='dtf')issue='当前使用贴纸工艺，请选择「DTF 半透明」。';
    coverageIssue.hidden=!issue;
-   if(coverageIssue.textContent!==issue)coverageIssue.textContent=issue;
+   if(coverageIssue.textContent!==(window.EPCi18n?.lookup(issue)??issue))coverageIssue.textContent=issue;
    coverageSelect.options[1].disabled=!!standardIssue;
    coverageSelect.options[2].disabled=!!dtfIssue;
    coverageSelect.value=active==='standard'?'translucent':active==='dtf'?'dtf':'normal';
    coverageSelect.disabled=!coverageLayer||(!active&&!!standardIssue&&!!dtfIssue)||!current?.planarGradientSupported||current.busy||layer.working||(pending&&!statusRequest);
    coverageHelp.hidden=!active;
    const guide=active==='dtf'?dtfInstructions:standardInstructions;
-   if(coverageInstructions.textContent!==guide)coverageInstructions.textContent=guide;
+   if(coverageInstructions.textContent!==(window.EPCi18n?.lookup(guide)??guide))coverageInstructions.textContent=guide;
    const example=active==='dtf'?dtfCoverageExample:standardCoverageExample;
-   if(gradientHelp.textContent!==example)gradientHelp.textContent=example;
+   if(gradientHelp.textContent!==(window.EPCi18n?.lookup(example)??example))gradientHelp.textContent=example;
    return active;
   }
   box.querySelector('span').style.cssText='font:inherit;color:#333';
@@ -191,7 +191,7 @@
    let axes;
    try{axes=layer.getCast(o.id);}catch(e){castNotice.textContent=e.message;}
    if(current&&!current.densityPolicySupported)castNotice.textContent=castUnavailable;
-   else if(castNotice.textContent===castUnavailable)castNotice.textContent='';
+   else if(castNotice.textContent===(window.EPCi18n?.lookup(castUnavailable)??castUnavailable))castNotice.textContent='';
    const locked=!axes||!current?.densityPolicySupported||(pending&&!statusRequest)||current.busy||layer.working;
    for(const row of castRows){
     row.slider.disabled=row.input.disabled=!!locked;
@@ -276,18 +276,18 @@
    const o=selected();renderPlanar(o);renderDensity(o);renderCast(o);let allowed=renderPlate(o);
    const translucent=renderCoverage(o);
    const whiteTip=translucent==='standard'?'W 100% 保留实色笔画的白底。W 0% 保留彩墨并关闭这一层的白墨。':'';
-   for(const control of [spotSliders[0],spotInputs[0]])if(control.title!==whiteTip)control.title=whiteTip;
+   for(const control of [spotSliders[0],spotInputs[0]])if(control.title!==(window.EPCi18n?.lookup(whiteTip)??whiteTip))control.title=whiteTip;
    if(translucent){allowed='CMYKW';plateSelect.disabled=true;}
    legacyHelp.hidden=translucent;
    if(allowed==='K'||allowed==='W')castPanel.hidden=true;
    if(translucent){
     const glossText=translucent==='dtf'?'按原版保护层 · 2 遍':[6,7].includes(Number(o?.subPrintModel))?'沿用原版工艺光油':'关闭';
-    if(nativeGloss.textContent!==glossText)nativeGloss.textContent=glossText;
+    if(nativeGloss.textContent!==(window.EPCi18n?.lookup(glossText)??glossText))nativeGloss.textContent=glossText;
    }
    for(const child of glossRow.children)if(child!==glossRow.firstElementChild)child.hidden=child===nativeGloss?!translucent:!!translucent;
    const help=translucent==='dtf'?'DTF 模式同步调整彩墨与白底，光油采用原版保护层。':translucent?'半透明模式按图层透明度同步调整彩墨与白底。':allowed===plateChannels.auto?'渐变会接管该墨路的固定比例。原版工艺须启用对应墨路。':'当前墨版的比例可整体缩放渐变。';
    const helpText='可按图层灰度、透明度或指定方向生成渐变。'+help;
-   if(hint.textContent!==helpText)hint.textContent=helpText;
+   if(hint.textContent!==(window.EPCi18n?.lookup(helpText)??helpText))hint.textContent=helpText;
    box.hidden=!document.body.classList.contains('epc-native-layout');
    const disabled=pending||!o||!current?.ready||!current.layerPolicySupported||current.busy;
    for(const [i,name] of ['C','M','Y','K'].entries()){
@@ -307,7 +307,7 @@
     const plan=layer.editorPlan();
     consent.checked=!!plan.allowed;
     consent.parentElement.style.display=plan.black?'flex':'none';
-    if(!pending&&o&&!note.textContent.startsWith('兼容分色'))note.textContent='兼容分色 · 比例应用到彩图与工艺遮罩。设备会再次分色，不能保证物理单墨路。独立墨版可从文件菜单导出。';
+    if(!pending&&o&&!(window.EPCi18n?.sourceText(note)??note.textContent).startsWith('兼容分色'))note.textContent='兼容分色 · 比例应用到彩图与工艺遮罩。设备会再次分色，不能保证物理单墨路。独立墨版可从文件菜单导出。';
    }
   }
   function message(s){if(s.fault)return '本机墨路组件错误（'+s.fault+'）。';if(s.busy)return '本机正在处理数据，设置已锁定。';const rates=readRates(selected());return '图层设置：'+['C','M','Y','K'].map((name,i)=>name+' '+(s.mask&1<<i?rates[i]:0)+'%').join(' · ')+'。正式打印尚未接通独立比例；本机测试请用“文件”菜单。';}
@@ -320,7 +320,7 @@
   async function change(mask){if(pending||!current?.ready||!current.layerPolicySupported)return;pending=true;draft=mask;note.textContent='正在保存当前图层墨路…';render();let error;try{await layer.set(mask);}catch(e){error=e.message;}finally{pending=false;draft=null;render();if(error)note.textContent=error;}}
   note.onclick=read;
   function attach(){tick=0;if(disposed)return;
-   const title=[...document.querySelectorAll('span')].find(e=>e.textContent.trim()==='墨水模式'&&e.getBoundingClientRect().width>0&&!e.closest('#epc-ink-control'));
+   const title=[...document.querySelectorAll('span')].find(e=>(e.textContent.trim()==='墨水模式'||window.EPCi18n?.matches('ink',e.textContent))&&e.getBoundingClientRect().width>0&&!e.closest('#epc-ink-control'));
    const next=title?.parentElement?.parentElement;
    if(next&&next!==target){target=next;next.append(box);if(Date.now()-lastRead>1000)read();}
    else if(!next&&box.isConnected){box.remove();target=null;}

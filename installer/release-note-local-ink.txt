@@ -1,4 +1,6 @@
-﻿ZZXlab · AnkerMake PhotoHub 0.8.8.15 Studio521 公开测试版
+﻿ZZXlab · AnkerMake PhotoHub 0.8.8.16 Languages 公开测试版
+插件界面支持 13 种语言，默认跟随 Studio。使用顶部地球图标可单独切换。部分诊断信息可能保留原文。
+PhotoHub follows Studio by default. Use the globe in the toolbar to override the plugin language.
 本版本未实机打印验证。测试仅在电脑上进行，未向打印机发送任务。
 Windows 10/11 x64 · 编辑器 1.26.02 或 1.25.04
 

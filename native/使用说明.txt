@@ -1,15 +1,17 @@
-ZZXlab · AnkerMake PhotoHub 0.8.8.15 Studio521 公开测试版 · 未实机打印验证
+ZZXlab · AnkerMake PhotoHub 0.8.8.16 Languages 公开测试版 · 未实机打印验证
+插件界面支持 13 种语言，默认跟随 Studio。使用顶部地球图标可单独切换。部分诊断信息可能保留原文。
+PhotoHub follows Studio by default. Use the globe in the toolbar to override the plugin language.
 
 适用于 Windows 10/11 x64，编辑器 1.26.02 或 1.25.04。
 AnkerMake Studio 5.2.1 支持按图层调节墨量和分版。平面工艺处理彩色数据、白墨和光油遮罩。
 AnkerMake Studio 5.1.3 保留原有墨路处理和本机实验。两种环境均未完成本版实物验收。
-当前插件界面仅中文；英文界面计划后续推出，没有确定时间。
+0.8.8.15 的插件界面仅支持简体中文。此安装包新增多语言，安装向导语言独立于插件。
 所有公开版本为测试版，可能有较多 Bug，不保证及时更新修复。
 
 公开测试安装包
-ZZXlab-AnkerMake-PhotoHub-0.8.8.15-Studio521-Win10-Win11-x64-Setup.exe
+ZZXlab-AnkerMake-PhotoHub-0.8.8.16-Languages-Win10-Win11-x64-Setup.exe
 
-发布页 https://github.com/ZZXYWQ/AnkerMake-PhotoHub/releases/tag/v0.8.8.15
+发布页 https://github.com/ZZXYWQ/AnkerMake-PhotoHub/releases
 官方项目：https://github.com/ZZXYWQ/AnkerMake-PhotoHub
 完整功能与验证范围：docs/FEATURES.md；详细安装教程见仓库 docs/新手安装与升级教程.md。
 

@@ -53,7 +53,15 @@ class Handler(BaseHTTPRequestHandler):
         # Fragmented text with an interleaved ping exercises bounded framing.
         midpoint = len(reply) // 2
         self.wfile.write(bytes((0x01, midpoint)) + reply[:midpoint])
+        # Consume the masked pong before closing. A close with unread input can
+        # reset the loopback connection on Windows and discard the last fragment.
         self.wfile.write(b'\x89\x01x')
+        self.wfile.flush()
+        self.connection.settimeout(2)
+        header = loader._read_exact(self.rfile, 2)
+        assert header == b'\x8a\x81'
+        pong = loader._read_exact(self.rfile, 5)
+        assert (pong[4] ^ pong[0]) == ord('x')
         self.wfile.write(bytes((0x80, len(reply) - midpoint)) + reply[midpoint:]); self.wfile.flush()
         self.close_connection = True
 

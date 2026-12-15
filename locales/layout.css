@@ -1,0 +1,32 @@
+/* Local layout only. Canvas geometry and native Studio panels stay in their own direction. */
+#epc-native-bar { overflow-x:auto; overflow-y:hidden; scrollbar-width:thin }
+#epc-native-bar > button { white-space:nowrap; flex:none }
+#epc-native-bar [data-ph-language] { margin-inline-start:auto; flex:none; display:flex; align-items:center; gap:4px; color:#465056; background:#fff; padding:0 5px; border-inline-start:1px solid #e7e9ec }
+#epc-native-bar #ph-language {appearance:auto; min-height:24px; width:auto; max-width:178px; border:0; padding:2px 5px; background:#fff; cursor:pointer; font:inherit; color:#41494c}
+#ph-language:focus-visible { outline:2px solid #208744 }
+[data-ph-locale]:not([lang="zh-CN"]) :is(button,summary,label,small,p,output),#epc-local-relief-mode[data-ph-locale] { overflow-wrap:anywhere; white-space:normal; min-width:0 }
+[data-ph-locale] select {max-width:100%;min-width:0}
+[data-ph-locale] :is(input[type=range],input[type=number],input[type=color]),[data-ph-locale] [data-ink-row] {direction:ltr}
+#epc-native-bar[data-ph-locale] > button,#epc-native-options[data-ph-locale] > label { white-space:nowrap }
+#epc-native-side[data-ph-locale]:not([lang="zh-CN"]) .epc-tool-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+#epc-native-side[data-ph-locale] .epc-tool-grid button { text-align:start; line-height:1.35 }
+#epc-native-side[data-ph-locale] :is(.epc-field,.epc-mask-grid,[data-ph-panel-header] > span) {min-width:0;overflow-wrap:anywhere}
+#epc-native-side[data-ph-locale] :is(label,form) select {max-width:63%}
+#epc-native-side[data-ph-locale] .epc-field > label > input[type=number] {flex:none}
+[data-ph-locale][role=menu] { max-width:min(400px,calc(100vw - 18px));overflow-x:hidden }
+[data-ph-locale][role=menu] [role=menuitem] { white-space:normal!important;overflow-wrap:anywhere; text-align:start }
+[data-ph-locale][dir=rtl] {font-family:"Segoe UI",Tahoma,sans-serif; text-align:right}
+[data-ph-locale][dir=rtl] [role=menuitem] { text-align:right }
+[data-ph-locale][dir=rtl] [aria-hidden=true]:is(span):not(.epc-tool-icon) {margin-inline-start:auto;margin-inline-end:0}
+#epc-image-limit[data-ph-locale] .menu-item-text {white-space:normal; line-height:1.25; overflow-wrap:anywhere; text-align:center}
+#epc-local-relief-mode[data-ph-locale]{line-height:1.25;text-align:center;}
+#epc-native-status[data-ph-locale] {white-space:normal;overflow-wrap:anywhere;max-height:45vh;overflow-y:auto}
+#epc-local-relief-panel[data-ph-locale] .epc-field, #epc-planar-ink-form {min-width:0;grid-template-columns:minmax(0,1fr)}
+#epc-ink-control[data-ph-locale] :is(details,form,label,select),#epc-local-relief-panel[data-ph-locale] :is(details,form,label,select) {max-width:100%;min-width:0;overflow-wrap:anywhere}
+#epc-ink-control[data-ph-locale] [data-ink-row] {min-width:0}
+@media(max-width:900px) { #epc-native-bar[data-ph-locale] > button{padding:4px 5px!important} #epc-native-bar #ph-language{max-width:114px} }
+
+#epc-local-relief-panel[data-ph-locale] label:has(select),#epc-planar-ink-form label:has(select) {flex-wrap:wrap;row-gap:5px}
+#epc-local-relief-panel[data-ph-locale] label:has(select) select,#epc-planar-ink-form label:has(select) select {flex:1 1 155px;min-width:0;max-width:100%}
+#epc-native-bar[data-ph-locale] [data-ph-language] {direction:ltr;margin-inline-start:0;margin-left:auto}
+#epc-native-bar[dir=rtl] [data-ph-language]{margin-left:0;margin-right:auto}

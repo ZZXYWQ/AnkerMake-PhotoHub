@@ -1,4 +1,4 @@
-# PhotoHub 0.8.8.15. Studio 5.2.1 (editor) / 5.1.3 (legacy native).
+# PhotoHub 0.8.8.16. Studio 5.2.1 (editor) / 5.1.3 (legacy native).
 """Local, token-authenticated PhotoCraft bridge. No account/printer APIs."""
 import argparse
 import base64
@@ -26,7 +26,7 @@ from local_relief import LocalRelief
 from native_preview import prepare_preview
 from local_ink_export import LocalInkExport
 
-BUILD_VERSION = '0.8.8.15'
+BUILD_VERSION = '0.8.8.16'
 
 BASE = Path(sys.executable).parent if getattr(sys, 'frozen', False) else Path(__file__).parent
 DATA = Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / 'EufyPhotoCraftBridge'

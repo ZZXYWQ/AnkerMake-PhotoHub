@@ -66,7 +66,7 @@ try:
         except OSError:
             if p.poll() is not None or time.monotonic()>deadline:raise
             time.sleep(.1)
-    assert code==200 and health['buildVersion']=='0.8.8.15'
+    assert code==200 and health['buildVersion']=='0.8.8.16'
     assert health['inkBackend']=='editor'
     assert req('GET','/ink/status')[1]['ready'] is False
     assert req('POST','/ink/policy/arm',{'enabled':True})[0]==409

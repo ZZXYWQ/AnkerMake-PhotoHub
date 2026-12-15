@@ -40,5 +40,5 @@ def check_package(root):
             checks.append({'item': 'models/' + folder, 'ok': valid})
         except OSError:
             checks.append({'item': 'models/' + folder, 'ok': False})
-    return {'version': '0.8.8', 'buildVersion': '0.8.8.15', 'pass': all(c['ok'] for c in checks), 'checks': checks,
+    return {'version': '0.8.8', 'buildVersion': '0.8.8.16', 'pass': all(c['ok'] for c in checks), 'checks': checks,
             'networkUsed': False, 'printerCommandsSent': 0}

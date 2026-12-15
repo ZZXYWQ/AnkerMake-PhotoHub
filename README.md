@@ -10,15 +10,17 @@
 
 PhotoHub 为 AnkerMake 补充图片编辑、PSD 分层导入、轮廓处理、逐层 CMYK 墨路测试、超长卷材打印和本地 AI 浮雕生成。编辑后继续使用原来的账号、工艺设置与打印流程。
 
-**0.8.8.15 Studio521 公开测试版 · 未实机打印验证** · **Windows 10/11 x64** · **AnkerMake Studio 5.2.1 或 5.1.3** · **编辑器 1.26.02 或 1.25.04**
+**0.8.8.16 Languages 公开测试版 · 未实机打印验证** · **Windows 10/11 x64** · **AnkerMake Studio 5.2.1 或 5.1.3** · **编辑器 1.26.02 或 1.25.04**
 
-[下载 Windows 安装包](https://github.com/ZZXYWQ/AnkerMake-PhotoHub/releases/download/v0.8.8.15/ZZXlab-AnkerMake-PhotoHub-0.8.8.15-Studio521-Win10-Win11-x64-Setup.exe) · [发布页](https://github.com/ZZXYWQ/AnkerMake-PhotoHub/releases/tag/v0.8.8.15) · [本版测试记录](docs/RELEASE-0.8.8.15.md) · [安装与升级](docs/新手安装与升级教程.md) · [完整功能清单](docs/FEATURES.md)
+[下载 Windows 安装包](https://github.com/ZZXYWQ/AnkerMake-PhotoHub/releases/download/v0.8.8.16/ZZXlab-AnkerMake-PhotoHub-0.8.8.16-Languages-Win10-Win11-x64-Setup.exe) · [发布页](https://github.com/ZZXYWQ/AnkerMake-PhotoHub/releases/tag/v0.8.8.16) · [本版测试记录](docs/RELEASE-0.8.8.16.md) · [安装与升级](docs/新手安装与升级教程.md) · [完整功能清单](docs/FEATURES.md)
 
 > **本版未实机打印验证。** 本次测试未向打印机下发任务，也没有喷墨。Studio 可能对黑版再次分色，**无法保证实物纯 K 不混入青色或其他彩墨**。白墨中间档、半透明渐变、超长卷材输出和相机校正精度仍待实物核对。请先用小样确认效果。
 
-本版新增 Studio 5.2.1 适配，保留 5.1.3 的墨路处理方式。修复了 PSD 导入时上下层颠倒的问题，并在打印准备阶段增加逐层墨量检查，避免合并渲染时丢失独立设置。
+**本版新增 13 种界面语言。** 插件默认跟随 Studio。若想单独更改 PhotoHub 的语言，在普通编辑画布顶部点击地球图标，选择所需语言。重新选择 **跟随 Studio** 即可恢复自动切换。此设置保存在本机，不会改变 Studio 的语言。
 
-**插件界面目前仅提供中文。** 英文界面计划后续推出，尚无确定时间。
+支持简体中文、繁体中文、英语、德语、日语、韩语、法语、意大利语、西班牙语、阿拉伯语、俄语、泰语和巴西葡萄牙语。安装向导可独立选择语言。部分诊断信息可能仍显示中文，译文尚未全部经过母语使用者校对。
+
+本版保留了 0.8.8.15 的 PSD 导入层序修复和逐层墨量检查。Studio 5.2.1 在打印准备阶段检查合并渲染是否会丢失独立设置，5.1.3 沿用原有墨路处理方式。
 
 > **所有公开版本都是测试版，可能存在较多 Bug，不保证及时更新和修复。请保留设计备份。测试通过不等于稳定版保证。**
 
@@ -111,12 +113,14 @@ PhotoHub 为 AnkerMake 补充图片编辑、PSD 分层导入、轮廓处理、�
 
 ## 下载安装
 
-从 [0.8.8.15 发布页](https://github.com/ZZXYWQ/AnkerMake-PhotoHub/releases/tag/v0.8.8.15) 的 Assets 下载单个 EXE。
+从 [0.8.8.16 发布页](https://github.com/ZZXYWQ/AnkerMake-PhotoHub/releases/tag/v0.8.8.16) 的 Assets 下载单个 EXE。
 
-[`ZZXlab-AnkerMake-PhotoHub-0.8.8.15-Studio521-Win10-Win11-x64-Setup.exe`](https://github.com/ZZXYWQ/AnkerMake-PhotoHub/releases/download/v0.8.8.15/ZZXlab-AnkerMake-PhotoHub-0.8.8.15-Studio521-Win10-Win11-x64-Setup.exe)
+[`ZZXlab-AnkerMake-PhotoHub-0.8.8.16-Languages-Win10-Win11-x64-Setup.exe`](https://github.com/ZZXYWQ/AnkerMake-PhotoHub/releases/download/v0.8.8.16/ZZXlab-AnkerMake-PhotoHub-0.8.8.16-Languages-Win10-Win11-x64-Setup.exe)
+
+下载后可对照[发布记录中的 SHA256](docs/public-release.json) 校验安装包。
 
 1. 等待打印任务结束，保存并备份设计，再完全退出 AnkerMake。
-2. 首次安装直接运行 EXE。需要全新安装时，先在 Windows“已安装的应用”中卸载 PhotoHub，再运行新 EXE。
+2. 首次安装直接运行 EXE。需要全新安装时，先在 Windows“已安装的应用”中卸载 PhotoHub，再运行新 EXE。在向导开头选择安装语言，按提示选择 Studio 安装目录。
 3. 安装后从桌面 **“AnkerMake + PhotoHub”** 启动，图标为原始黄色手写字、蓝色阴影的 ZZXlab。
 4. 不需要另外安装 Python、Node.js、ComfyUI 或独立图片编辑器。
 
@@ -126,7 +130,7 @@ PhotoHub 为 AnkerMake 补充图片编辑、PSD 分层导入、轮廓处理、�
 
 | 项目 | 当前支持范围 |
 | --- | --- |
-| 插件 | PhotoHub 0.8.8.15 Studio521 公开测试版 |
+| 插件 | PhotoHub 0.8.8.16 Languages 公开测试版 |
 | 原版主程序 | AnkerMake Studio 5.2.1 或 5.1.3，安装时校验主程序和对应的分色引擎 |
 | 编辑器 | 1.26.02 或 1.25.04，编辑器文件和相关在线模块均须匹配 |
 | Windows | Windows 10 / 11 x64；家庭、专业、企业版使用同一包，未逐一实测所有系统构建 |
@@ -143,11 +147,11 @@ PhotoHub 为 AnkerMake 补充图片编辑、PSD 分层导入、轮廓处理、�
 
 **必须横向导入，再在软件里面转。** 超长图实物记录仅适用于下述早期打印任务。
 
-**历史实测** 2026-11-30，用户确认按上述方向完成《清明上河图》约 **8 米长 × 300 mm 宽的平面打印**。这个结果只覆盖当时的平面工艺。0.8.8.15 尚未复打，也未验证相同尺寸的浮雕输出。
+**历史实测** 2026-11-30，用户确认按上述方向完成《清明上河图》约 **8 米长 × 300 mm 宽的平面打印**。这个结果只覆盖当时的平面工艺。0.8.8.16 尚未复打，也未验证相同尺寸的浮雕输出。
 
 ## 卸载与项目说明
 
-等待打印结束，保存设计并退出 AnkerMake。在 Windows 设置 → 应用 → 已安装的应用中选择 **“ZZXlab · AnkerMake PhotoHub”** 卸载，或使用开始菜单 **“ZZXlab → 卸载 PhotoHub”**。卸载恢复原版文件，保留用户设计及生成结果。
+等待打印结束，保存设计并退出 AnkerMake。在 Windows 设置 → 应用 → 已安装的应用中选择 **“ZZXlab · AnkerMake PhotoHub”** 卸载。若安装时保留了开始菜单快捷方式，也可在 **ZZXlab** 文件夹中选择 **卸载 PhotoHub**（名称随安装语言变化）。卸载恢复原版文件，保留用户设计及生成结果。
 
 PhotoHub 是第三方社区插件，继续使用原软件账号和打印流程。原软件部分目录、进程和域名仍保留历史名称 eufyMake，源码保留这些兼容标识。安装包不包含原版软件、账号信息或测试用 PSD。
 

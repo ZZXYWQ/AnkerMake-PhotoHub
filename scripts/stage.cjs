@@ -49,7 +49,7 @@ for(const [source,dest]of [['native/bin/PhotoHubInk.dll','native/PhotoHubInk.dll
 fs.cpSync(path.join(root,'licenses'),path.join(stage,'licenses'),{recursive:true});
 fs.copyFileSync(path.join(root,'NOTICE'),path.join(stage,'NOTICE'));
 fs.mkdirSync(path.join(stage,'docs'),{recursive:true});
-for(const name of ['ATTRIBUTION.md','OVERSIZED-ALGORITHM-NOTICE.md','COMPLIANCE.md','RELEASE-0.8.8.12.md','RELEASE-0.8.8.14.md','RELEASE-0.8.8.15.md'])fs.copyFileSync(path.join(root,'docs',name),path.join(stage,'docs',name));
+for(const name of ['ATTRIBUTION.md','OVERSIZED-ALGORITHM-NOTICE.md','COMPLIANCE.md','RELEASE-0.8.8.12.md','RELEASE-0.8.8.14.md','RELEASE-0.8.8.15.md','RELEASE-0.8.8.16.md'])fs.copyFileSync(path.join(root,'docs',name),path.join(stage,'docs',name));
 const crypto=require('node:crypto'),modelRoot=process.env.PH_DEPTH_MODEL_ROOT;
 if(!modelRoot)throw Error('Set PH_DEPTH_MODEL_ROOT to the verified exported model directory; AI is bundled, never downloaded at runtime');
 const model=path.join(modelRoot,'depth-anything-v2-small.onnx');

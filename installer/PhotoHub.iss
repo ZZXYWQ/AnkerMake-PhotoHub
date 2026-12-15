@@ -10,10 +10,10 @@
  #define ManifestFile "..\manifest.json"
 #endif
 #ifndef ProductRevision
- #define ProductRevision "15"
+ #define ProductRevision "16"
 #endif
 #ifndef BuildLabel
- #define BuildLabel "Studio521"
+ #define BuildLabel "Languages"
 #endif
 #ifndef OutputBaseName
  #define OutputBaseName "ZZXlab-AnkerMake-PhotoHub-" + ProductVersion + "." + ProductRevision + "-" + BuildLabel + "-Win10-Win11-x64-Setup"
@@ -26,7 +26,7 @@
 AppId={{AC6B44DD-D70F-4C29-B206-AFB9F3A0A7C8}
 AppName=ZZXlab · AnkerMake PhotoHub
 AppVersion={#ProductVersion}.{#ProductRevision}
-AppVerName=ZZXlab · AnkerMake PhotoHub {#ProductVersion}.{#ProductRevision} {#BuildLabel} 公开测试版（未实机打印验证）
+AppVerName=ZZXlab · AnkerMake PhotoHub {#ProductVersion}.{#ProductRevision} {#BuildLabel} Beta
 AppPublisher=ZZXlab
 DefaultDirName={localappdata}\ZZXLAB\AnkerMake PhotoHub
 DefaultGroupName=ZZXlab
@@ -47,18 +47,18 @@ OutputDir={#OutputRoot}
 OutputBaseFilename={#OutputBaseName}
 VersionInfoVersion={#ProductVersion}.{#ProductRevision}
 VersionInfoCompany=ZZXlab
-VersionInfoDescription=AnkerMake PhotoHub 插件 · 公开测试版安装程序
+VersionInfoDescription=AnkerMake PhotoHub multilingual beta setup
 CloseApplications=no
 RestartApplications=no
 DisableWelcomePage=no
 DisableProgramGroupPage=no
-InfoBeforeFile={#ReleaseNoteFile}
+ShowLanguageDialog=yes
+; Beta · 未实机打印验证 · no physical print tests
 UninstallLogMode=append
 SetupLogging=yes
 UsePreviousAppDir=yes
 
-[Languages]
-Name: "chinesesimp"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
+#include "wizard-languages.iss"
 
 [Files]
 Source: "Manage-Plugin.ps1"; DestDir: "{app}"; Flags: ignoreversion
@@ -75,7 +75,7 @@ Source: "{#PayloadRoot}\*"; DestDir: "{tmp}\payload"; Flags: dontcopy recursesub
 
 [Icons]
 Name: "{group}\AnkerMake + PhotoHub"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File ""{app}\Launch-PhotoHub.ps1"""; WorkingDir: "{app}"; IconFilename: "{app}\{#BrandIconName}"
-Name: "{group}\卸载 PhotoHub"; Filename: "{uninstallexe}"; IconFilename: "{app}\{#BrandIconName}"
+Name: "{group}\{cm:UninstallProgram,PhotoHub}"; Filename: "{uninstallexe}"; IconFilename: "{app}\{#BrandIconName}"
 
 [UninstallDelete]
 Type: files; Name: "{app}\installation.json"
@@ -143,17 +143,15 @@ end;
 procedure InitializeWizard;
 var DefaultHost: String;
 begin
- HostPage := CreateInputDirPage(wpSelectDir, '选择 AnkerMake Studio', '插件将接入此目录中的原版软件',
-  '请选择包含 eufymake studio.exe 的原版安装目录。请先保存设计并退出原软件。', False, '');
- HostPage.Add('原版软件目录：');
+ HostPage := CreateInputDirPage(wpSelectDir, CustomMessage('PHLocation'), CustomMessage('PHSelectStudio'),
+  CustomMessage('PHInstructions'), False, '');
+ HostPage.Add(CustomMessage('PHLocation'));
  DefaultHost := ExpandConstant('{param:HOSTROOT|}');
  if DefaultHost = '' then DefaultHost := FindInstalledHost;
  if DefaultHost = '' then DefaultHost := ExpandConstant('{localappdata}\eufyMake Studio');
  HostPage.Values[0] := DefaultHost;
- WizardForm.WelcomeLabel2.Caption := '此向导将安装 ZZXlab 的 AnkerMake PhotoHub 插件。' + #13#10#13#10 +
-  '内含 AI 深度图、AI 笔触纹路模型及离线运行组件。' + #13#10 +
-  '安装后无需单独配置 Python、ComfyUI 或下载模型。' + #13#10#13#10 +
-  '本版本未实机打印验证。公开测试版可能存在 Bug，不保证及时更新修复。';
+ WizardForm.WelcomeLabel2.Caption := CustomMessage('PHIntro') + #13#10#13#10 +
+  'Studio 5.2.1 / 5.1.3   |   Editor 1.26.02 / 1.25.04' + #13#10#13#10 + CustomMessage('PHBetaWarning');
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
@@ -169,25 +167,23 @@ begin
  ExtractTemporaryFile('brand-icon.json');
  ExtractTemporaryFiles('{tmp}\payload\*');
  ForceDirectories(ExpandConstant('{localappdata}\ZZXLAB\PhotoHub'));
- WizardForm.StatusLabel.Caption := '正在检查内置运行组件和 AI 模型，无需另装开发环境…';
+ WizardForm.StatusLabel.Caption := CustomMessage('PHCheckAI');
  if (not Exec(ExpandConstant('{tmp}\payload\bridge.exe'), '--self-check-report ' + Quote(ExpandConstant('{localappdata}\ZZXLAB\PhotoHub\runtime-check.json')), '', SW_HIDE, ewWaitUntilTerminated, ExitCode)) or (ExitCode <> 0) then begin
-  Result := '内置运行组件检查未通过，尚未修改 AnkerMake。请确认安装包下载完整。' + #13#10 +
-   '检查结果：' + ExpandConstant('{localappdata}\ZZXLAB\PhotoHub\runtime-check.json');
+  Result := CustomMessage('PHCheckError') + #13#10 + ExpandConstant('{localappdata}\ZZXLAB\PhotoHub\runtime-check.json');
   Exit;
  end;
- WizardForm.StatusLabel.Caption := '正在检查原版文件、编辑器版本和已有安装记录…';
+ WizardForm.StatusLabel.Caption := CustomMessage('PHCheckStudio');
  if (not Exec(PowerShell, IntegrationArgs('CheckInstall', ExpandConstant('{tmp}')), '', SW_HIDE, ewWaitUntilTerminated, ExitCode)) or (ExitCode <> 0) then
-  Result := '安装检查未通过。请保存并退出 AnkerMake，确认主程序为 5.2.1 或 5.1.3、编辑器为 1.26.02 或 1.25.04，然后重试。' + #13#10 +
-   '详细日志：' + ExpandConstant('{localappdata}\ZZXLAB\PhotoHub\setup.log');
+  Result := CustomMessage('PHCloseStudio') + #13#10 + 'Studio 5.2.1 / 5.1.3   |   Editor 1.26.02 / 1.25.04' + #13#10 + ExpandConstant('{localappdata}\ZZXLAB\PhotoHub\setup.log');
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
 var ExitCode: Integer;
 begin
  if CurStep = ssPostInstall then begin
-  WizardForm.StatusLabel.Caption := '正在安装插件、备份并校验原版文件…';
+  WizardForm.StatusLabel.Caption := CustomMessage('PHBackingUp');
   if (not Exec(PowerShell, IntegrationArgs('Install', ExpandConstant('{tmp}')), '', SW_HIDE, ewWaitUntilTerminated, ExitCode)) or (ExitCode <> 0) then
-   RaiseException('插件接入未完成，请查看 ' + ExpandConstant('{localappdata}\ZZXLAB\PhotoHub\setup.log'));
+   RaiseException(CustomMessage('PHInstallFail') + #13#10 + ExpandConstant('{localappdata}\ZZXLAB\PhotoHub\setup.log'));
  end;
 end;
 
@@ -196,7 +192,7 @@ var ExitCode: Integer;
 begin
  Result := Exec(PowerShell, '-NoProfile -ExecutionPolicy Bypass -File ' + Quote(ExpandConstant('{app}\Apply-Integration.ps1')) +
    ' -Action CheckUninstall -ProductRoot ' + Quote(ExpandConstant('{app}')) + ' -PackageRoot ' + Quote(ExpandConstant('{app}')), '', SW_HIDE, ewWaitUntilTerminated, ExitCode) and (ExitCode = 0);
- if (not Result) and (not UninstallSilent) then MsgBox('卸载检查未通过。请保存并关闭 AnkerMake 后重试，作品和现有文件保持不变。', mbError, MB_OK);
+ if (not Result) and (not UninstallSilent) then MsgBox(CustomMessage('PHSaveFirst'), mbError, MB_OK);
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
@@ -205,5 +201,5 @@ begin
  if CurUninstallStep = usUninstall then
   if (not Exec(PowerShell, '-NoProfile -ExecutionPolicy Bypass -File ' + Quote(ExpandConstant('{app}\Apply-Integration.ps1')) +
     ' -Action Uninstall -ProductRoot ' + Quote(ExpandConstant('{app}')) + ' -PackageRoot ' + Quote(ExpandConstant('{app}')), '', SW_HIDE, ewWaitUntilTerminated, ExitCode)) or (ExitCode <> 0) then
-   RaiseException('原版恢复未完成，已停止卸载。请保留文件并查看安装日志。');
+   RaiseException(CustomMessage('PHRestoreFailed'));
 end;

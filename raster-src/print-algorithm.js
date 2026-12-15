@@ -19,7 +19,7 @@ function create({host,relief,status}){
   for(const button of root.querySelectorAll('[data-ph-algorithm]')){
    const checked=button.dataset.phAlgorithm===selected;button.disabled=!!generating||relief.running;button.setAttribute('aria-checked',String(checked));const mark=button.querySelector('[data-check]'),text=checked?'✓':'';if(mark.textContent!==text)mark.textContent=text;
   }
-  const label=root.querySelector('[data-algorithm-state]'),text=generating?'正在生成打印数据':'打印数据生成（不改变工艺）';if(label.textContent!==text)label.textContent=text;
+  const label=root.querySelector('[data-algorithm-state]'),text=generating?'正在生成打印数据':'打印数据生成（不改变工艺）';if(label.textContent!==(window.EPCi18n?.lookup(text)??text))label.textContent=text;
  }
  function attach(){
   frame=0;if(disposed)return;
